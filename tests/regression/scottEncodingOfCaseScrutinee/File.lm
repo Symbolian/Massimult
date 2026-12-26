@@ -1,0 +1,10 @@
+module Test
+
+import Num.Nat
+
+plusxy : Nat -> Nat -> Nat
+plusxy x y = case (plus x y) of
+  Z => Z
+  S x => S x
+
+main = plusxy 2 3

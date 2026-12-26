@@ -1,0 +1,19 @@
+module Alg.Faculty
+
+import Num.BinPos
+import Num.Nat
+
+fac : BinPos -> BinPos
+fac n =
+    let
+        facTail U acc = acc
+        facTail n acc = facTail (pred n) (mult n acc)
+    in facTail n U
+
+using [ | Nat ]
+
+facNat : Nat -> Nat
+facNat n = facTail n 1
+    where
+        facTail Z acc = acc
+        facTail (S n) acc = facTail n (mult (S n) acc)

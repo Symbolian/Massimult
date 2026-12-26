@@ -1,0 +1,8 @@
+module NoMain
+
+import Data.List
+
+-- A module without main loads as a library; evaluating it stops with a diagnostic, not an
+-- internal error at the dependency walk (issue #254).
+twice : Int -> Int
+twice x = plusInt x x

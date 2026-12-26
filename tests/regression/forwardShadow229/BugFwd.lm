@@ -1,0 +1,13 @@
+module BugFwd
+
+import BugHelper
+
+-- With the forward declaration the use before the definition type-checks and compiles.
+x : Unit
+
+y : Unit
+y = x
+
+x = {}
+
+main = y

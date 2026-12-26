@@ -1,0 +1,11 @@
+module Bug
+
+import BugHelper
+
+-- Bug.x shadows the imported x throughout the module, so y uses it before its definition:
+-- the diagnostic says so and names the forward declaration (issue #229).
+y = x
+
+x = {}
+
+main = y

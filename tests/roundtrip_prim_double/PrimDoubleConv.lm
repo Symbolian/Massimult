@@ -1,0 +1,8 @@
+module PrimDoubleConv
+
+n27 : Double
+n27 = subDouble 0.0 2.7
+
+main = { intToDouble 7, intToDouble 0, intToDouble (subInt 0 3)
+       , doubleToInt 2.7, doubleToInt n27, doubleToInt 2.0
+       , doubleToInt (intToDouble 12345), intToDouble 9007199254740993 }

@@ -1,0 +1,9 @@
+package named-ir-dump-tests
+
+brief = "Unit tests of the passes over the translated program (IdrisLB.Term, IdrisLB.Simplify)"
+sourcedir = "src"
+main = IdrisLB.UnitTests
+executable = idris2-named-ir-tests
+depends = idris2, contrib, network
+modules = IdrisLB.UnitTests
+opts = "--cg chez"

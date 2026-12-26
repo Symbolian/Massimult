@@ -1,0 +1,64 @@
+# massimult-lsp against its contract, one session over stdio: it advertises only what it
+# implements; it analyses unsaved buffers, an open import's too (on disk Probe.lm does not
+# parse and Helper.lm lacks twice); it counts columns in UTF-16 both ways (the emoji before
+# twice is two units); and it reads lowercase and surrogate-pair \u escapes (jq -a writes
+# every non-ASCII character so, request ids included).
+pack --no-prompt build ../../massimult-lsp.ipkg > /dev/null 2>&1 || { echo "massimult-lsp build failed"; exit 1; }
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+root=$(cd ../.. && pwd)
+mkdir "$tmp/ws"
+printf 'module Helper\n\nonce : Int -> Int\nonce x = x\n' > "$tmp/ws/Helper.lm"
+printf 'module Probe\n\nimport Helper\n\nmain : Int\nmain = 1 2 3 broken\n' > "$tmp/ws/Probe.lm"
+helper=$(printf 'module Helper\n\ntwice : Int -> Int\ntwice x = plusInt x x\n')
+probe=$(printf 'module Probe\n\nimport Helper\n\nmain : Int\nmain = plusInt (strLength "😀") (twice 21)\n')
+broken=$(printf 'module Probe\n\nimport Helper\n\nmain : Int\nmain = plusInt (strLength "😀") (twice nope)\n')
+helperBroken=$(printf 'module Helper\n\ntwice : Int -> Int\ntwice x = plusInt x nope\n')
+u="file://$tmp/ws"
+
+msg() { printf 'Content-Length: %d\r\n\r\n%s' "$(printf '%s' "$1" | wc -c)" "$1"; }
+open() { jq -acn --arg u "$u/$1" --arg t "$2" \
+  '{jsonrpc:"2.0",method:"textDocument/didOpen",params:{textDocument:{uri:$u,languageId:"lambdam",version:1,text:$t}}}'; }
+change() { jq -acn --arg u "$u/$1" --argjson v "$2" --arg t "$3" \
+  '{jsonrpc:"2.0",method:"textDocument/didChange",params:{textDocument:{uri:$u,version:$v},contentChanges:[{text:$t}]}}'; }
+hover() { jq -acn --arg u "$u/Probe.lm" --argjson id "$1" --argjson c "$2" \
+  '{jsonrpc:"2.0",id:$id,method:"textDocument/hover",params:{textDocument:{uri:$u},position:{line:5,character:$c}}}'; }
+
+{
+  msg "$(jq -acn --arg w "$root" '{jsonrpc:"2.0",id:1,method:"initialize",params:{processId:null,rootUri:null,
+         capabilities:{textDocument:{publishDiagnostics:{}}},initializationOptions:{workspace:$w}}}')"
+  msg '{"jsonrpc":"2.0","method":"initialized","params":{}}'
+  msg "$(open Helper.lm "$helper")"
+  msg "$(open Probe.lm "$probe")"
+  # UTF-16 column 38 is the character after twice; read as a codepoint column it is the 2 of 21
+  msg "$(hover 2 38)"
+  msg "$(jq -acn --arg u "$u/Probe.lm" '{jsonrpc:"2.0",id:3,method:"textDocument/semanticTokens/full",params:{textDocument:{uri:$u}}}')"
+  msg "$(hover '"é"' 38)"
+  msg "$(hover '"😀"' 38)"
+  # an unsaved error: analysed at the next request, its range in UTF-16 (nope at codepoint 38)
+  msg "$(change Probe.lm 2 "$broken")"
+  msg "$(hover 4 38)"
+  msg "$(change Probe.lm 3 "$probe")"
+  msg "$(hover 5 38)"
+  # an error in the open import: published under Helper.lm, Probe's import line points at it;
+  # mended, the next load clears both
+  msg "$(change Helper.lm 2 "$helperBroken")"
+  msg "$(hover 7 38)"
+  msg "$(change Helper.lm 3 "$helper")"
+  msg "$(hover 8 38)"
+  msg '{"jsonrpc":"2.0","id":6,"method":"shutdown","params":null}'
+  msg '{"jsonrpc":"2.0","method":"exit","params":null}'
+} > "$tmp/in"
+
+timeout 120 ../../build/exec/massimult-lsp < "$tmp/in" > "$tmp/out" 2> "$tmp/log"
+echo "exit $?"
+tr -d '\r' < "$tmp/out" | sed 's/Content-Length: [0-9]*$//' | grep '^{' | jq -r --arg ws "$tmp/ws/" '
+  if .method == "textDocument/publishDiagnostics" then
+    "diagnostics \(.params.uri | sub("file://\($ws)"; "")): \([.params.diagnostics[] | "\(.range.start.line):\(.range.start.character)-\(.range.end.line):\(.range.end.character)"
+      + ([.relatedInformation[]? | " -> \(.location.uri | sub("file://\($ws)"; "")) \(.location.range.start.line):\(.location.range.start.character)"] | join(""))] | join(", "))"
+  elif .id == 1 then
+    "capabilities: \(.result.capabilities | keys | join(", ")); text sync \(.result.capabilities.textDocumentSync.change)"
+  elif .result.contents then "\(.id): \(.result.contents.value)"
+  elif .result.data then "\(.id): \(.result.data | length / 5) semantic tokens"
+  elif .error then "\(.id): error \(.error.code)"
+  else "\(.id): \(.result)" end'

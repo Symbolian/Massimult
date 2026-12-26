@@ -1,0 +1,5 @@
+module FibonacciBin
+
+import Alg.Fib
+
+main = fibNat 10

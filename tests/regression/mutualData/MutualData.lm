@@ -1,0 +1,25 @@
+module Suite.MutualData
+
+import Num.Nat
+
+-- A tree alternating between binary and ternary branching
+mutual
+  data Two a = Two a (Three a) (Three a) | TwoEnd
+
+  data Three a = Three a (Two a) (Two a) (Two a) | ThreeEnd
+
+mutual
+  foldTwo : (r -> a -> r) -> r -> Two a -> r
+  foldTwo f acc TwoEnd = acc
+  foldTwo f acc (Two x l r) = foldThree f (foldThree f (f acc x) l) r
+
+  foldThree : (r -> a -> r) -> r -> Three a -> r
+  foldThree f acc ThreeEnd = acc
+  foldThree f acc (Three x l m r) = foldTwo f (foldTwo f (foldTwo f (f acc x) l) m) r
+
+-- Root=0, left child Three with value 1, right child Three with value 2
+testTree : Two Nat
+testTree = Two 0 (Three 1 TwoEnd TwoEnd TwoEnd) (Three 2 TwoEnd TwoEnd TwoEnd)
+
+main : Nat
+main = foldTwo plus 0 testTree

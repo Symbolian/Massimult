@@ -1,0 +1,21 @@
+module SockRecvAll
+
+import Control.PrimIO
+import Control.Socket
+
+-- One direction: the connector sends two chunks and closes; recvAll on the
+-- accepted side then reads everything up to the orderly EOF.
+main : IO {String, Int}
+main = do
+  lp <- listen 0
+  case lp of
+    {l, port} => do
+      c <- connect "127.0.0.1" port
+      a <- accept l
+      send c "first line\n"
+      send c "second line\n"
+      close c
+      s <- recvAll a
+      close a
+      close l
+      pure {s, strLength s}

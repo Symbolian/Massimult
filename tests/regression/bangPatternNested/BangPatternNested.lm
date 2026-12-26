@@ -1,0 +1,15 @@
+module BangPatternNested
+
+import Num.Nat
+import Data.Maybe
+
+-- !!x desugars to: v0 <- x; v1 <- v0; use v1
+-- i.e. two monadic layers are unwrapped
+nestedBang : Maybe (Maybe Nat) -> Maybe Nat
+nestedBang x = do
+  pure !!x
+
+main = { nestedBang (Just (Just 2))
+       , nestedBang (Just Nothing)
+       , nestedBang Nothing
+       }

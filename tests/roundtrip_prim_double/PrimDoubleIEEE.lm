@@ -1,0 +1,6 @@
+module PrimDoubleIEEE
+
+nzero : Double
+nzero = mulDouble 0.0 -1.0
+
+main = {divDouble 1.0 0.0, divDouble -1.0 0.0, divDouble 0.0 0.0, nzero, subDouble 0.0 0.0}

@@ -1,0 +1,16 @@
+module IOWriteRead
+
+import Control.PrimIO
+
+-- Write two strings, close, read the file back whole: the write-flush /
+-- read-after-write round trip.
+main : IO {String, Int}
+main = do
+  p <- openFileOut "scratch_wr.txt"
+  writeString p "hello "
+  writeString p "world\n"
+  closeFile p
+  q <- openFileIn "scratch_wr.txt"
+  s <- readAll q
+  closeFile q
+  pure {s, strLength s}

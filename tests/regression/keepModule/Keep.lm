@@ -1,0 +1,8 @@
+module Keep
+
+import Num.Nat
+
+-- %autopar a line for where the program runs
+
+main : Nat
+main = plus 1 2

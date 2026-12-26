@@ -1,0 +1,10 @@
+module LetEscape
+
+import Data.Bool
+
+-- A literal keeps its type through a local function: "s" never passes f's Int.
+f : Bool -> Int
+f b = let g x = "s" in g b
+
+main : Int
+main = f True

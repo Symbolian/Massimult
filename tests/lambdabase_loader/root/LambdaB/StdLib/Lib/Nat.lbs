@@ -1,0 +1,3 @@
+(lambdabase 2
+  (module Lib.Nat)
+  (func Lib.Nat.succ (lam (n) (app (op plusInt) n (int 1)))))

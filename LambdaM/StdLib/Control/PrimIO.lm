@@ -1,0 +1,76 @@
+module Control.PrimIO
+
+import Data.Bool
+import Data.Maybe
+
+-- World and Port are compiler builtins (Control.PrimIO.World / .Port). The
+-- World is linear: a World-typed binder is used at most once (the loader
+-- rejects a second use), so every effect has exactly one predecessor and the
+-- engines agree on the order. The one World is minted by the compiler, which
+-- runs a `main : IO a` and prints its payload; no program can mint one.
+
+data IORes a = MkIORes a World
+
+data IO a = MkIO (World -> IORes a)
+
+pure : a -> IO a
+pure x = MkIO (\w. MkIORes x w)
+
+bind : IO a -> (a -> IO b) -> IO b
+bind (MkIO act) f =
+  MkIO (\w. case act w of
+              MkIORes x w' => case f x of
+                                MkIO act' => act' w')
+
+seq : IO a -> IO b -> IO b
+seq a b = bind a (\_. b)
+
+openFileIn : String -> IO Port
+openFileIn path = MkIO (\w. case prim_openFileIn path w of
+                              {p, w'} => MkIORes p w')
+
+openFileOut : String -> IO Port
+openFileOut path = MkIO (\w. case prim_openFileOut path w of
+                               {p, w'} => MkIORes p w')
+
+closeFile : Port -> IO Unit
+closeFile p = MkIO (\w. MkIORes {} (prim_closeFile p w))
+
+-- Nothing = end of file (R7RS read-line's eof-object analogue).
+readLine : Port -> IO (Maybe String)
+readLine p = MkIO (\w. case prim_readLine p w of
+                         {eof, s, w'} => if eqInt eof 1
+                                           then MkIORes Nothing w'
+                                           else MkIORes (Just s) w')
+
+readAll : Port -> IO String
+readAll p = MkIO (\w. case prim_readAll p w of
+                        {s, w'} => MkIORes s w')
+
+writeString : Port -> String -> IO Unit
+writeString p s = MkIO (\w. MkIORes {} (prim_writeString p s w))
+
+fileExists : String -> IO Bool
+fileExists path = MkIO (\w. case prim_fileExists path w of
+                              {b, w'} => MkIORes (eqInt b 1) w')
+
+deleteFile : String -> IO Unit
+deleteFile path = MkIO (\w. MkIORes {} (prim_deleteFile path w))
+
+-- stdio: output reaches the CLIENT's stdout/stderr on every engine;
+-- getLine reads the
+-- client's stdin, Nothing = end of input.
+putStr : String -> IO Unit
+putStr s = MkIO (\w. MkIORes {} (prim_putStr s w))
+
+putStrLn : String -> IO Unit
+putStrLn s = putStr (strAppend s "\n")
+
+putErr : String -> IO Unit
+putErr s = MkIO (\w. MkIORes {} (prim_putErr s w))
+
+getLine : IO (Maybe String)
+getLine = MkIO (\w. case prim_getLine w of
+                      {eof, s, w'} => if eqInt eof 1
+                                        then MkIORes Nothing w'
+                                        else MkIORes (Just s) w')

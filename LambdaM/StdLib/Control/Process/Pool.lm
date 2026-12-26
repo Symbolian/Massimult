@@ -1,0 +1,68 @@
+module Control.Process.Pool
+
+import Control.PrimIO
+import Control.PrimIO.Loops
+import Control.Process
+import Data.Either
+import Data.List
+import Data.Maybe
+
+-- Request and reply, joins, pipelines and merges as channel protocols.
+--
+
+-- the reply channel travels in the message
+data Req a b = MkReq a (Chan b)
+
+call : Chan (Req a b) -> a -> IO b
+call srv x = do
+  reply <- newChan
+  writeChan srv (MkReq x reply)
+  readChan reply
+
+-- a server owns its state as a loop argument
+serverLoop : (s -> a -> {s, b}) -> s -> Chan (Req a b) -> IO Unit
+serverLoop step st srv = do
+  r <- readChan srv
+  case r of
+    MkReq x reply => case step st x of
+      {st', y} => do
+        writeChan reply y
+        serverLoop step st' srv
+
+-- join by a channel: the child's result arrives on it
+spawnJoin : IO a -> IO (Chan a)
+spawnJoin act = do
+  done <- newChan
+  spawn (bind act (\x. writeChan done x))
+  pure done
+
+-- one process per element, the order kept
+parMapIO : (a -> IO b) -> [a] -> IO [b]
+parMapIO f xs = do
+  joins <- mapIO (\x. spawnJoin (f x)) xs
+  mapIO readChan joins
+
+-- a pipeline stage: forwards Nothing, then ends
+stage : (a -> b) -> Chan (Maybe a) -> Chan (Maybe b) -> IO Unit
+stage f inp out = do
+  m <- readChan inp
+  case m of
+    Nothing => writeChan out Nothing
+    Just x => do
+      writeChan out (Just (f x))
+      stage f inp out
+
+forward : (a -> c) -> Chan a -> Chan c -> IO Unit
+forward inj inp out = do
+  x <- readChan inp
+  writeChan out (inj x)
+  forward inj inp out
+
+-- two sources of different types, one channel: a forwarder each (they park for
+-- ever once the sources dry up and are dropped at the end)
+merge : Chan a -> Chan b -> IO (Chan (Either a b))
+merge ca cb = do
+  out <- newChan
+  spawn (forward Left ca out)
+  spawn (forward Right cb out)
+  pure out

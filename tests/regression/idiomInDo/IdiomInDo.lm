@@ -1,0 +1,16 @@
+module IdiomInDo
+
+import Num.Nat
+import Data.Maybe
+
+-- idiom bracket used as a bound value inside a do block
+test : Maybe Nat -> Maybe Nat -> Maybe Nat -> Maybe Nat
+test a b c = do
+  x <- [| plus a b |]
+  y <- c
+  pure (plus x y)
+
+main = { test (Just 1) (Just 2) (Just 1)
+       , test Nothing (Just 0) (Just 0)
+       , test (Just 0) (Just 0) Nothing
+       }

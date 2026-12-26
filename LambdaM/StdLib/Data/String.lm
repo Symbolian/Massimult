@@ -1,0 +1,105 @@
+module Data.String
+
+import Data.Bool
+import Data.Ordering
+import Data.Maybe
+import Data.List
+
+-- Library layer over the twelve string primops (strLength, codePointAt,
+-- strFromCodePoint, strTake, strDrop, strAppend, eqStr..geStr). The String
+-- type itself is the builtin kind Data.String.String -- no data declaration.
+-- All counts and indices are Int codepoints; the primop names are reserved
+-- lexemes, so the library uses plain names (qualify on clash with Data.List).
+
+-- ── Basics ────────────────────────────────────────────────────────────────────
+
+length : String -> Int
+length s = strLength s
+
+null : String -> Bool
+null s = eqInt (strLength s) 0
+
+-- Codepoint-lexicographic order; ready for SortedMap: empty Data.String.compare
+compare : String -> String -> Ordering
+compare a b = if ltStr a b then LT else if eqStr a b then EQ else GT
+
+-- Safe indexing: codePointAt itself errors outside [0, length)
+index : Int -> String -> Maybe Int
+index i s =
+  if or (ltInt i 0) (geInt i (strLength s))
+    then Nothing
+    else Just (codePointAt i s)
+
+-- Passthrough; errors on non-scalar values (< 0, > 0x10FFFF, surrogates)
+fromCodePoint : Int -> String
+fromCodePoint c = strFromCodePoint c
+
+-- ── Slicing ───────────────────────────────────────────────────────────────────
+
+-- Half-open [start, end); total by clamping (strTake/strDrop clamp the rest)
+substring : Int -> Int -> String -> String
+substring start end s =
+  let start' = if ltInt start 0 then 0 else start in
+  strTake (subInt end start') (strDrop start' s)
+
+-- ── Codepoint lists (O(n^2): codePointAt scans UTF-8 from the front) ─────────
+
+toCodePointsFrom : Int -> String -> [Int]
+toCodePointsFrom i s =
+  if geInt i (strLength s)
+    then []
+    else [codePointAt i s | toCodePointsFrom (plusInt i 1) s]
+
+toCodePoints : String -> [Int]
+toCodePoints s = toCodePointsFrom 0 s
+
+fromCodePointsAcc : String -> [Int] -> String
+fromCodePointsAcc acc [] = acc
+fromCodePointsAcc acc [c | cs] = fromCodePointsAcc (strAppend acc (strFromCodePoint c)) cs
+
+fromCodePoints : [Int] -> String
+fromCodePoints cs = fromCodePointsAcc "" cs
+
+-- ── Transformations ───────────────────────────────────────────────────────────
+
+mapAcc : (Int -> Int) -> Int -> String -> String -> String
+mapAcc f i acc s =
+  if geInt i (strLength s)
+    then acc
+    else mapAcc f (plusInt i 1) (strAppend acc (strFromCodePoint (f (codePointAt i s)))) s
+
+map : (Int -> Int) -> String -> String
+map f s = mapAcc f 0 "" s
+
+reverseAcc : Int -> String -> String -> String
+reverseAcc i acc s =
+  if geInt i (strLength s)
+    then acc
+    else reverseAcc (plusInt i 1) (strAppend (strFromCodePoint (codePointAt i s)) acc) s
+
+reverse : String -> String
+reverse s = reverseAcc 0 "" s
+
+concat : [String] -> String
+concat parts = Data.List.foldl (\acc p . strAppend acc p) "" parts
+
+intercalate : String -> [String] -> String
+intercalate sep [] = ""
+intercalate sep [p | ps] = Data.List.foldl (\acc q . strAppend acc (strAppend sep q)) p ps
+
+replicateAcc : Int -> String -> String -> String
+replicateAcc n acc s = if leInt n 0 then acc else replicateAcc (subInt n 1) (strAppend acc s) s
+
+replicate : Int -> String -> String
+replicate n s = replicateAcc n "" s
+
+-- ── Predicates ────────────────────────────────────────────────────────────────
+
+isPrefixOf : String -> String -> Bool
+isPrefixOf p s = eqStr p (strTake (strLength p) s)
+
+isSuffixOf : String -> String -> Bool
+isSuffixOf p s =
+  if gtInt (strLength p) (strLength s)
+    then False
+    else eqStr p (strDrop (subInt (strLength s) (strLength p)) s)

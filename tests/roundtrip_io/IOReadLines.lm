@@ -1,0 +1,27 @@
+module IOReadLines
+
+import Control.PrimIO
+import Data.Maybe
+import Data.String
+
+-- readLine loop to EOF (Nothing), over a fixture with and one without a
+-- trailing newline -- pins the EOF-flag discipline.
+readLines : Port -> String -> IO String
+readLines p acc = do
+  ml <- readLine p
+  case ml of
+    Nothing => pure acc
+    Just l => readLines p (strAppend (strAppend acc l) "|")
+
+collect : String -> IO String
+collect path = do
+  p <- openFileIn path
+  s <- readLines p ""
+  closeFile p
+  pure s
+
+main : IO {String, String}
+main = do
+  a <- collect "fixture.txt"
+  b <- collect "fixture_noeol.txt"
+  pure {a, b}

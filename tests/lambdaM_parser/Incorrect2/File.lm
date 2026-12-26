@@ -1,0 +1,8 @@
+module File
+
+data D a b c=
+  C1 a
+|
+  C2 b
+ |
+  C3 c

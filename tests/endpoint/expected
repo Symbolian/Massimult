@@ -1,0 +1,75 @@
+{
+  "status": "ok",
+  "figures": {"reduction-ms": T, "wall-ms": T, "core-seconds": 0, "rewrites": 94, "transport": 0, "threads": 1, "memory-kib": 0},
+  "limits": {}
+}
+(tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.Z 1 (tuple)))))))))))))) (inj Data.List.Cons 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.Z 1 (tuple)))))))))) (inj Data.List.Cons 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.Z 1 (tuple)))))))))))) (inj Data.List.Nil 1 (tuple)))))))
+{
+  "status": "refused",
+  "error": {"name": "job", "text": "options.json: unknown key \"engine\""},
+  "limits": {}
+}
+{
+  "status": "refused",
+  "error": {"name": "protocol", "text": "this endpoint speaks protocol 1"},
+  "limits": {}
+}
+{
+  "status": "refused",
+  "error": {"name": "profile", "text": "this endpoint has its default profile only, not fast"},
+  "limits": {}
+}
+
+{6, [4, 5]}
+LambdaMachine> Sum.lm> Matrima
+Sum.lm> 
+{6, [4, 5]}
+*** Matrima
+Rewrites              : 94.000000
+Transport             : 0.000000
+Threads               : 1
+Sum.lm> Worker thread count set to 2
+Sum.lm> Worker thread count 2
+Sum.lm> Profile the endpoint's default
+Sum.lm> Bye for now!
+
+{+inf.0, -inf.0, +nan.0, -0.0, 0.0}
+ERROR: applyVal: quotInt: division by zero
+
+
+EvalError: the evaluation ended with status 1
+
+exit 1
+
+the endpoint refused the job: profile: this endpoint has its default profile only, not fast
+exit 1
+
+the endpoint ./nowhere could not be started
+exit 1
+  "roots": ["Data.Bool"],
+
+{6, [4, 5]}
+
+the endpoint ended the run: time
+
+exit 1
+
+
+Error: no such row
+
+exit 1
+
+no token: build/nothing is not there (or name the file with MATRIMA_TOKEN)
+exit 1
+
+the token's file build/token can be read by others: chmod 600 it
+exit 1
+
+build/token does not hold a token (64 hex digits)
+exit 1
+
+the service at https://127.0.0.1:9/v1 was not reached (curl ended with 7)
+exit 1
+
+the service at https://127.0.0.1:9/v1 was not reached (curl ended with 7)
+exit 1

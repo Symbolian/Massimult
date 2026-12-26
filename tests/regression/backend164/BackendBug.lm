@@ -1,0 +1,8 @@
+module Bug.BackendBug
+import Num.Nat
+
+test : Nat -> Nat -> Nat
+test a b = 0
+
+main : Nat
+main = test 0 0

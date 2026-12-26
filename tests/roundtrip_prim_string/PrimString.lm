@@ -1,0 +1,12 @@
+module PrimString
+
+hello : String
+hello = "hello"
+
+esc : String
+esc = "a\"b\\c\nd\te"
+
+uni : String
+uni = "héllo→"
+
+main = {hello, esc, uni, ""}

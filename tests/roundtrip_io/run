@@ -1,0 +1,9 @@
+rm -rf build
+rm -f scratch_*.txt
+# Files: write and read back, read line by line (with and without a last newline),
+# exists and delete, and the IO monad's sequencing.
+$1 -l ../../ -t -n Lambda IOWriteRead.lm
+$1 -l ../../ -t -n Lambda IOReadLines.lm
+$1 -l ../../ -t -n Lambda IOExistsDelete.lm
+$1 -l ../../ -t -n Lambda IOMonad.lm
+rm -f scratch_*.txt

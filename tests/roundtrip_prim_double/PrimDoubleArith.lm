@@ -1,0 +1,4 @@
+module PrimDoubleArith
+
+main = { plusDouble 1.5 2.25, subDouble 1.0 0.25, mulDouble 1.0e10 1.0e10
+       , divDouble 1.0 3.0, mulDouble 1.5 -2.0, subDouble 0.5 0.75 }

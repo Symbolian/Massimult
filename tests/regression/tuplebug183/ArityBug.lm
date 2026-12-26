@@ -1,0 +1,12 @@
+module Bug.ArityTupleBug
+
+import Num.Nat
+
+import Data.List
+
+test : [Nat] -> {[Nat]}
+test (Cons _ (Cons _ ys)) = { (Cons 0 ys) }
+test _ = { Nil }
+
+main : {[Nat]}
+main = test [0, 1]

@@ -1,0 +1,11 @@
+rm -rf build
+rm -f scratch_port.txt scratch_port.tmp
+pack --no-prompt build ../socket_peer/peer.ipkg > /dev/null 2>&1 || { echo "peer build failed"; exit 1; }
+for payload in bad trunc; do
+  rm -f scratch_port.txt
+  ../socket_peer/build/exec/peer $payload &
+  while [ ! -s scratch_port.txt ]; do sleep 0.1; done
+  $1 -l ../../ -t -n Lambda SockBadUtf8.lm
+  wait
+done
+rm -f scratch_port.txt scratch_port.tmp

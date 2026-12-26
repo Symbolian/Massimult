@@ -1,0 +1,165 @@
+module Alg.Sieve
+
+import Data.Stream
+import Data.List
+import Data.Bool
+import Num.BinNat
+import Num.Nat
+import Num.Ternary
+
+
+--------------------------------------------------------------------------------
+-- BinNat: a version with a finite list
+
+-- remove every (p+1) element for the list, when called like 'reml p p list'.
+
+remL : BinNat -> [BinNat] -> BinNat -> [BinNat]
+remL Zero' (Cons x xs) p      = Cons Zero' (remL p xs p)
+remL (Pos' k) (Cons x xs) p   = Cons x (remL (Num.BinNat.pred (Pos' k)) xs p)
+remL Zero' Nil p              = Nil
+remL (Pos' k) Nil p           = Nil
+
+-- Sieve of Eratstothenes - Takes a list of numbers, and filters of non prime numbers
+sieveL : [BinNat] -> [BinNat]
+sieveL (Cons Zero' xs)         = sieveL xs
+sieveL (Cons (Pos' k) xs)      = let pk = Num.BinNat.pred (Pos' k)
+                                 in Cons (Pos' k) (sieveL (remL pk xs pk))
+sieveL Nil                     = Nil
+
+-- Generates a list of nats of the size of the first argument, starting from the second argument
+natsL : BinNat -> BinNat -> [BinNat]
+natsL Zero' acc     = Nil
+natsL (Pos' n) acc  = Cons acc (natsL (Num.BinNat.pred (Pos' n)) (Num.BinNat.succ acc))
+
+testSieve : BinNat -> [BinNat]
+testSieve n = sieveL (natsL (Num.BinNat.pred n) 2)
+
+--------------------------------------------------------
+-- Now an infinite version
+
+-- generating a stream with all nats starting with n (infinite)
+nats : BinNat -> Stream BinNat
+nats n = ConsI n (Delay (nats (Num.BinNat.succ n)))
+
+-- examples of functions working on infinite data (the tail is Lazy: a
+-- consumer forces one step at a time)
+nats10 : [BinNat]
+nats10 = takeStream 10 (nats Zero')
+
+-- remove multiples from a stream
+rem : BinNat -> Stream BinNat -> BinNat -> Stream BinNat
+rem Zero'    (ConsI x xs) p      = ConsI Zero' (Delay (rem p (Force xs) p))
+rem (Pos' n) (ConsI x xs) p      = ConsI x (Delay (rem (Num.BinNat.pred (Pos' n)) (Force xs) p))
+
+-- Sieve of Eratstothenes - Takes a stream of numbers, and filters out non prime numbers
+sieve : Stream BinNat -> Stream BinNat
+sieve (ConsI Zero' xs)      = sieve (Force xs)
+sieve (ConsI (Pos' k) xs)   = let pk = Num.BinNat.pred (Pos' k)
+                              in ConsI (Pos' k) (Delay (sieve (rem pk (Force xs) pk)))
+
+testSieveStream : BinNat -> [BinNat]
+testSieveStream n = takeStream n (sieve (nats 2))
+
+--------------------------------------------------------------------------------
+-- Nat: a version without infinite streams
+
+-- remove every (p+1) element for the list, when called like 'reml p p list'.
+remLNat Z p (Cons x xs)       = Cons Z (remLNat p p xs)
+remLNat (S k) p (Cons x xs)   = Cons x (remLNat k p xs)
+remLNat Z p Nil               = Nil
+remLNat (S k) p Nil           = Nil
+
+-- Sieve of Eratstothenes - Takes a list of numbers, and filters of non prime numbers
+sieveLNat (Cons Z xs)      = sieveLNat xs
+sieveLNat (Cons (S k) xs)  = Cons (S k) (sieveLNat (remLNat k k xs))
+sieveLNat Nil              = Nil
+
+-- Generates a list of nats of the size of the first argument, starting from the second argument
+natsLNat Z acc     = Nil
+natsLNat (S n) acc = Cons acc (natsLNat n (S acc))
+
+testSieveNat n = sieveLNat (natsLNat n 2)
+
+--------------------------------------------------------
+-- Now an infinite version
+
+-- generating a stream with all nats starting with n (infinite)
+natsNat n = ConsI n (Delay (natsNat (S n)))
+
+-- remove multiples from a stream
+remNat Z p (ConsI x xs)       = ConsI Z (Delay (remNat p p (Force xs)))
+remNat (S k) p (ConsI x xs)   = ConsI x (Delay (remNat k p (Force xs)))
+
+-- Sieve of Eratstothenes - Takes a stream of numbers, and filters out non prime numbers
+sieveNat (ConsI Z xs)      = sieveNat (Force xs)
+sieveNat (ConsI (S k) xs)  = ConsI (S k) (Delay (sieveNat (remNat k k (Force xs))))
+
+testSieveStreamNat n = takeStream n (sieveNat (natsNat 2))
+
+--------------------------------------------------------------------------------
+-- Int: over machine ints (Num.Int.Int) -- there are no constructor
+-- patterns, so zero is tested with eqInt.
+
+-- remove every (p+1) element for the list, when called like 'remLInt p list p'.
+remLInt : Int -> [Int] -> Int -> [Int]
+remLInt c (Cons x xs) p = if eqInt c 0 then Cons 0 (remLInt p xs p) else Cons x (remLInt (subInt c 1) xs p)
+remLInt c Nil p = Nil
+
+-- Sieve of Eratosthenes: takes a list of numbers and filters out the non-primes
+sieveLInt : [Int] -> [Int]
+sieveLInt (Cons x xs) = if eqInt x 0 then sieveLInt xs else Cons x (sieveLInt (remLInt (subInt x 1) xs (subInt x 1)))
+sieveLInt Nil = Nil
+
+-- n numbers starting at acc
+natsLInt : Int -> Int -> [Int]
+natsLInt n acc = if eqInt n 0 then Nil else Cons acc (natsLInt (subInt n 1) (plusInt acc 1))
+
+testSieveInt : Int -> [Int]
+testSieveInt n = sieveLInt (natsLInt (subInt n 1) 2)
+
+--------------------------------------------------------------------------------
+-- Ternary: a version with a finite list
+
+-- remove every (p+1) element for the list, when called like 'remLTernary p list p'.
+remLTernary : Ternary -> [Ternary] -> Ternary -> [Ternary]
+remLTernary (O X) (Cons x xs) q = Cons 0 (remLTernary q xs q)
+remLTernary p (Cons x xs) q = Cons x (remLTernary (predNat p) xs q)
+remLTernary p Nil q = Nil
+
+-- Sieve of Eratstothenes - Takes a list of numbers, and filters out non prime numbers
+sieveLTernary : [Ternary] -> [Ternary]
+sieveLTernary (Cons (O X) xs) = sieveLTernary xs
+sieveLTernary (Cons x xs) =
+  let px = predNat x
+  in Cons x (sieveLTernary (remLTernary px xs px))
+sieveLTernary Nil = Nil
+
+-- Generates a list of nats of the size of the first argument, starting from the second argument
+natsLTernary : Ternary -> Ternary -> [Ternary]
+natsLTernary (O X) acc = Nil
+natsLTernary n acc = Cons acc (natsLTernary (predNat n) (succNat acc))
+
+testSieveTernary : Ternary -> [Ternary]
+testSieveTernary n = sieveLTernary (natsLTernary (predNat n) 2)
+
+--------------------------------------------------------
+-- Now an infinite version
+
+-- generating a stream with all nats starting with n (infinite)
+natsTernary : Ternary -> Stream Ternary
+natsTernary n = ConsI n (Delay (natsTernary (succNat n)))
+
+-- remove multiples from a stream
+remTernary : Ternary -> Stream Ternary -> Ternary -> Stream Ternary
+remTernary (O X) (ConsI x xs) q = ConsI 0 (Delay (remTernary q (Force xs) q))
+remTernary p (ConsI x xs) q = ConsI x (Delay (remTernary (predNat p) (Force xs) q))
+
+-- Sieve of Eratstothenes - Takes a stream of numbers, and filters out non prime numbers
+sieveTernary : Stream Ternary -> Stream Ternary
+sieveTernary (ConsI (O X) xs) = sieveTernary (Force xs)
+sieveTernary (ConsI x xs) =
+  let px = predNat x
+  in ConsI x (Delay (sieveTernary (remTernary px (Force xs) px)))
+
+testSieveStreamTernary : BinNat -> [Ternary]
+testSieveStreamTernary n = takeStream n (sieveTernary (natsTernary 2))

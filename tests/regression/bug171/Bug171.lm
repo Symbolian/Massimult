@@ -1,0 +1,11 @@
+module Bug.Bug171
+
+import Num.Nat
+import Data.List
+
+eval : [Nat] -> Nat
+eval (Cons _ _) = 0
+eval _ = 0
+
+main : Nat
+main = eval Nil

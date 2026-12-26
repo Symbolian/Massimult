@@ -1,0 +1,9 @@
+module AbsMain
+
+import AbsHelper
+import Num.BinNat
+
+-- Loaded by absolute path from another directory: the program-local import
+-- AbsHelper (a sibling file, not under LambdaM/) must resolve beside this file.
+main : BinNat
+main = twiceOf 21

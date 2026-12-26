@@ -1,0 +1,26 @@
+module IOMonad
+
+import Control.PrimIO
+import Data.Maybe
+import Data.String
+
+-- Nested do-blocks over IO: type-directed bind resolution alongside other
+-- bind providers (Data.Maybe also defines one via imports).
+copyFirstLine : String -> String -> IO Int
+copyFirstLine src dst = do
+  p <- openFileIn src
+  ml <- readLine p
+  closeFile p
+  case ml of
+    Nothing => pure (strLength "")
+    Just l => do
+      q <- openFileOut dst
+      writeString q l
+      closeFile q
+      pure (strLength l)
+
+main : IO Int
+main = do
+  n <- copyFirstLine "fixture.txt" "scratch_copy.txt"
+  m <- copyFirstLine "scratch_copy.txt" "scratch_copy2.txt"
+  pure (plusInt n m)

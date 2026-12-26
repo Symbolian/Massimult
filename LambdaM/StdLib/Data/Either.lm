@@ -1,0 +1,47 @@
+module Data.Either
+
+import Data.Bool
+
+data Either a b = Left a | Right b
+
+isLeft : Either a b -> Bool
+isLeft (Left _) = True
+isLeft _        = False
+
+isRight : Either a b -> Bool
+isRight (Right _) = True
+isRight _         = False
+
+-- Right-biased map: applies f to the Right value, passes Left through unchanged.
+map : (a -> b) -> Either e a -> Either e b
+map _ (Left e)  = Left e
+map f (Right x) = Right (f x)
+
+-- Map over the Left value; Right passes through unchanged.
+mapLeft : (a -> b) -> Either a r -> Either b r
+mapLeft f (Left x)  = Left (f x)
+mapLeft _ (Right r) = Right r
+
+-- Right-biased monadic bind.
+bind : Either e a -> (a -> Either e b) -> Either e b
+bind (Left e)  _ = Left e
+bind (Right x) f = f x
+
+-- Inject a value into the Right side (pure for do-notation with Either).
+pure : a -> Either e a
+pure x = Right x
+
+-- Canonical eliminator: apply f to a Left, g to a Right.
+either : (a -> c) -> (b -> c) -> Either a b -> c
+either f _ (Left x)  = f x
+either _ g (Right y) = g y
+
+-- Extract the Left value, returning the default if Right.
+fromLeft : a -> Either a b -> a
+fromLeft _   (Left x)  = x
+fromLeft def (Right _) = def
+
+-- Extract the Right value, returning the default if Left.
+fromRight : b -> Either a b -> b
+fromRight _   (Right x) = x
+fromRight def (Left _)  = def

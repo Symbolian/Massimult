@@ -1,0 +1,13 @@
+LambdaMachine> WARNING Missing main function warning
+
+File.lm> Program: Module: __COMP__
+         Import: 
+         Decls: data File.D a b c = File.C1 a | File.C2 b | File.C3 c
+                File.f : a -> a
+                File.f x = x
+         Module: File
+         Import: 
+         Decls: data D a b c = C1 a | C2 b | C3 c
+                f : a -> a
+                f x = x
+File.lm> Bye for now!

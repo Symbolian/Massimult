@@ -1,0 +1,16 @@
+module IOExistsDelete
+
+import Control.PrimIO
+import Data.Bool
+
+-- exists -> create -> exists -> delete -> exists.
+main : IO {Bool, Bool, Bool}
+main = do
+  e1 <- fileExists "scratch_ed.txt"
+  p <- openFileOut "scratch_ed.txt"
+  writeString p "x"
+  closeFile p
+  e2 <- fileExists "scratch_ed.txt"
+  deleteFile "scratch_ed.txt"
+  e3 <- fileExists "scratch_ed.txt"
+  pure {e1, e2, e3}

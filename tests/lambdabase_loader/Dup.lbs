@@ -1,0 +1,6 @@
+(lambdabase 2
+  (module Loader.Dup)
+  (import Loader.Util)
+  (main Loader.Dup.main)
+  (func Loader.Util.twice (lam (f x) x))
+  (func Loader.Dup.main (int 1)))

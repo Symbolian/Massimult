@@ -1,0 +1,39 @@
+
+5
+
+{-0.0, -0.5, -0.5, -1.5, 0.5, -inf.0}
+MissingModule: Module Loader.Nowhere not found; searched: Loader/Nowhere.lbs, StdLib/Loader/Nowhere.lbs, root/LambdaB/Loader/Nowhere.lbs, root/LambdaB/StdLib/Loader/Nowhere.lbs
+No compiler state found
+exit 1
+CyclicDependency: Loader.CycA
+No compiler state found
+exit 1
+LoadError: Dup.lbs: functions defined twice: [Loader.Util.twice]
+No compiler state found
+exit 1
+LoadError: imported module Loader.HasMain declares a main (Loader/HasMain.lbs)
+No compiler state found
+exit 1
+ParseError: Undefined.lbs: line 6: call to undefined function Loader.Util.thrice
+No compiler state found
+exit 1
+LoadError: NoMain.lbs: no (main NAME): the main function Loader.NoMain.main is not declared
+No compiler state found
+exit 1
+LambdaMachine> Main.lbs> 
+5
+*** Lambda
+ Lambda in size       : 18
+ Lambda out size      : 1
+ Reductions           : 6.000000
+ Max cells lambda     : 0.000000
+ Eval parallel        : 0.0
+Main.lbs> Bye for now!
+emitLB: wrote build/emit/FibonacciBin.lbs
+
+55
+(lambdabase 2
+  (module FibonacciBin)
+  (main FibonacciBin.main)
+
+S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S (S Z))))))))))))))))))))))))))))))))))))))))))))))))))))))

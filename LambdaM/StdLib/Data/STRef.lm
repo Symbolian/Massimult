@@ -1,0 +1,40 @@
+module Data.STRef
+
+import Control.ST
+import Data.Bool
+
+-- STRef s a: one mutable cell of a region, compiled away into a
+-- one-slot STArray; the coercions STRefOfArray and STArrayOfRef are this module's own.
+
+newSTRef : a -> ST s (STRef s a)
+newSTRef x = MkST (\w. case prim_stArrayNew 1 x w of
+                         {a, w'} => MkSTRes (STRefOfArray a) w')
+
+readSTRef : STRef s a -> ST s a
+readSTRef r = MkST (\w. case prim_stArrayRead (STArrayOfRef r) 0 w of
+                          {x, w'} => MkSTRes x w')
+
+writeSTRef : STRef s a -> a -> ST s Unit
+writeSTRef r x = MkST (\w. MkSTRes {} (prim_stArrayWrite (STArrayOfRef r) 0 x w))
+
+-- strict: the new value is evaluated before it is stored, as every write is
+modifySTRef : STRef s a -> (a -> a) -> ST s Unit
+modifySTRef r f = MkST (\w. case prim_stArrayRead (STArrayOfRef r) 0 w of
+                              {x, w1} => MkSTRes {} (prim_stArrayWrite (STArrayOfRef r) 0 (f x) w1))
+
+modifySTRef' : STRef s a -> (a -> a) -> ST s Unit
+modifySTRef' r f = MkST (\w. case prim_stArrayRead (STArrayOfRef r) 0 w of
+                               {x, w1} => MkSTRes {} (prim_stArrayWrite (STArrayOfRef r) 0 (f x) w1))
+
+-- the old value out, the new one in, one store operation
+exchangeSTRef : STRef s a -> a -> ST s a
+exchangeSTRef r x = MkST (\w. case prim_stArrayExchange (STArrayOfRef r) 0 x w of
+                                {old, w'} => MkSTRes old w')
+
+-- every later use of the ref is an error; what a region leaves, runST frees
+freeSTRef : STRef s a -> ST s Unit
+freeSTRef r = MkST (\w. MkSTRes {} (prim_stArrayFree (STArrayOfRef r) w))
+
+-- pure: one cell or two (the handles' indices, never reused in a run)
+sameSTRef : STRef s a -> STRef s a -> Bool
+sameSTRef r q = stArraySame (STArrayOfRef r) (STArrayOfRef q)

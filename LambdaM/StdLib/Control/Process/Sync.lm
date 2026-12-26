@@ -1,0 +1,112 @@
+module Control.Process.Sync
+
+import Control.Clock
+import Control.PrimIO
+import Control.Process
+import Data.Bool
+import Data.Maybe
+
+-- Synchronisation as channel protocols: a lock is a channel
+-- holding at most one token, a semaphore a channel of n tokens, a signal a latch,
+-- a bounded channel an item channel beside a permit channel. No bracket: an
+-- error ends the run, so a lock cannot leak.
+
+data Lock = MkLock (Chan Unit)
+
+newLock : IO Lock
+newLock = do
+  c <- newChan
+  writeChan c {}
+  pure (MkLock c)
+
+acquire : Lock -> IO Unit
+acquire (MkLock c) = readChan c
+
+release : Lock -> IO Unit
+release (MkLock c) = writeChan c {}
+
+-- world-passing inside: one monad step for the three operations
+withLock : Lock -> IO a -> IO a
+withLock (MkLock c) (MkIO act) =
+  MkIO (\w. case prim_chanRecv c w of
+              {_, w1} => case act w1 of
+                           MkIORes x w2 => MkIORes x (prim_chanSend c {} w2))
+
+data Semaphore = MkSem (Chan Unit)
+
+tokens : Chan Unit -> Int -> IO Unit
+tokens c n = case leInt n 0 of
+  True => pure {}
+  False => do
+    writeChan c {}
+    tokens c (subInt n 1)
+
+newSem : Int -> IO Semaphore
+newSem n = do
+  c <- newChan
+  tokens c n
+  pure (MkSem c)
+
+waitSem : Semaphore -> IO Unit
+waitSem (MkSem c) = readChan c
+
+signalSem : Semaphore -> IO Unit
+signalSem (MkSem c) = writeChan c {}
+
+-- a latch: raiseSignal writes one token; waitSignal reads it and writes it
+-- back, so every waiter passes, late ones included
+data Signal = MkSignal (Chan Unit)
+
+newSignal : IO Signal
+newSignal = do
+  c <- newChan
+  pure (MkSignal c)
+
+raiseSignal : Signal -> IO Unit
+raiseSignal (MkSignal c) = writeChan c {}
+
+waitSignal : Signal -> IO Unit
+waitSignal (MkSignal c) = do
+  readChan c
+  writeChan c {}
+
+-- bounded: a permit channel beside the items
+data BChan a = MkBChan (Chan a) (Chan Unit)
+
+newBChan : Int -> IO (BChan a)
+newBChan n = do
+  items <- newChan
+  permits <- newChan
+  tokens permits n
+  pure (MkBChan items permits)
+
+writeBChan : BChan a -> a -> IO Unit
+writeBChan (MkBChan items permits) x = do
+  readChan permits
+  writeChan items x
+
+readBChan : BChan a -> IO a
+readBChan (MkBChan items permits) = do
+  x <- readChan items
+  writeChan permits {}
+  pure x
+
+-- a read with a timeout in milliseconds: the channel is tried between
+-- one-millisecond sleeps, which park the process, so the wait costs no worker; there is no select
+readChanTimeoutLoop : Chan a -> Int -> IO (Maybe a)
+readChanTimeoutLoop c deadline = do
+  m <- tryReadChan c
+  case m of
+    Just x => pure (Just x)
+    Nothing => do
+      t <- clockNs
+      case ltInt t deadline of
+        False => pure Nothing
+        True => do
+          sleepMs 1
+          readChanTimeoutLoop c deadline
+
+readChanTimeout : Int -> Chan a -> IO (Maybe a)
+readChanTimeout ms c = do
+  t0 <- clockNs
+  readChanTimeoutLoop c (plusInt t0 (mulInt ms 1000000))

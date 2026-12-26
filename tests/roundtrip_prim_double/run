@@ -1,0 +1,10 @@
+rm -rf build
+$1 -l ../../ -t -n Lambda PrimDouble.lm
+$1 -l ../../ -t -n Lambda PrimDoubleArith.lm
+$1 -l ../../ -t -n Lambda PrimDoubleIEEE.lm
+$1 -l ../../ -t -n Lambda PrimDoubleCmp.lm
+$1 -l ../../ -t -n Lambda PrimDoubleConv.lm
+$1 -l ../../ -t -n Lambda PrimDoubleMath.lm
+$1 -l ../../ -t -n Lambda PrimDoubleStr.lm
+$1 -l ../../ -t -n Lambda PrimDoubleLoop.lm
+$1 -l ../../ -t -n Lambda PrimDoublePar.lm

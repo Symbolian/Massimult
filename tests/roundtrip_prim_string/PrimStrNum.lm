@@ -1,0 +1,8 @@
+module PrimStrNum
+
+minInt : Int
+minInt = subInt (subInt 0 9223372036854775807) 1
+
+main = { intToStr 0, intToStr (subInt 0 42), intToStr minInt, intToStr 9223372036854775807
+       , strToInt "007", strToInt "-42", strToInt "9223372036854775807"
+       , strToInt (intToStr (subInt 0 12345)) }

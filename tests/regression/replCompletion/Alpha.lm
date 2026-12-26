@@ -1,0 +1,12 @@
+module Alpha
+
+import Num.BinNat
+
+sum : BinNat -> BinNat
+sum n = n
+
+sieve : BinNat -> BinNat
+sieve n = n
+
+main : BinNat
+main = sieve (sum 1)

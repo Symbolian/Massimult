@@ -1,0 +1,4 @@
+module Second.B
+
+two : Int
+two = 2

@@ -1,0 +1,8 @@
+module UsingOverride
+
+import Num.Nat
+import Num.BinNat
+
+-- Outer using picks Num.BinNat.plus; inner using overrides it with Num.Nat.plus for its scope.
+-- S and Z are Nat constructors, so if the outer BinNat.plus were used instead, it would be a type error.
+main = using [Num.BinNat.plus] (using [Num.Nat.plus] plus 1 1)

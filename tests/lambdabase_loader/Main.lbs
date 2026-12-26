@@ -1,0 +1,9 @@
+; A format 2 entry file: one import beside it (Loader/Util.lbs), one from the
+; library root given with -l (root/LambdaB/StdLib/Lib/Nat.lbs).
+(lambdabase 2
+  (module Loader.Main)
+  (import Loader.Util)
+  (import Lib.Nat)
+  (main Loader.Main.main)
+  (func Loader.Main.main
+    (app (call Loader.Util.twice) (call Lib.Nat.succ) (int 3))))

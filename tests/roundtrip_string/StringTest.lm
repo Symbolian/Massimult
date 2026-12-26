@@ -1,0 +1,25 @@
+module StringTest
+
+import Data.String
+import Data.SortedMap
+import Data.Maybe
+import Data.Ordering
+import Data.List
+import Data.Bool
+
+m : SortedMap String String
+m = fromList Data.String.compare [{"b", "two"}, {"a", "one"}, {"é", "three"}]
+
+main = { Data.String.length "héllo", Data.String.null "", Data.String.null "a"
+       , Data.String.index 1 "héllo", Data.String.index 9 "abc", Data.String.index (subInt 0 1) "abc"
+       , substring 1 3 "abcde", substring (subInt 0 2) 2 "abc", substring 2 99 "abc"
+       , toCodePoints "hé", fromCodePoints [104, 233]
+       , Data.String.map (\c . plusInt c 1) "abc"
+       , Data.String.reverse "abé"
+       , Data.String.concat ["ab", "", "c"]
+       , intercalate ", " ["a", "b", "c"]
+       , Data.String.replicate 3 "ab", Data.String.replicate 0 "x"
+       , isPrefixOf "ab" "abc", isPrefixOf "b" "abc"
+       , isSuffixOf "bc" "abc", isSuffixOf "abcd" "abc"
+       , Data.String.compare "a" "b", Data.String.compare "b" "b", Data.String.compare "c" "b"
+       , lookup "a" m, lookup "z" m, keys m, values m }

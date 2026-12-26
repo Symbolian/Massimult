@@ -1,0 +1,17 @@
+module Control.Clock
+
+import Control.PrimIO
+
+-- A monotonic clock and a sleep. clockNs reads the machine's
+-- monotonic clock in nanoseconds; its value follows the run, so no golden compares one. sleepNs
+-- parks the process for at least that long: on engine Matrima the other
+-- processes run on meanwhile.
+clockNs : IO Int
+clockNs = MkIO (\w. case prim_clock w of
+                      {t, w'} => MkIORes t w')
+
+sleepNs : Int -> IO Unit
+sleepNs n = MkIO (\w. MkIORes {} (prim_sleep n w))
+
+sleepMs : Int -> IO Unit
+sleepMs ms = sleepNs (mulInt ms 1000000)

@@ -1,0 +1,61 @@
+module Data.List1
+
+import Num.Nat
+import Num.BinNat
+import Data.Maybe
+import Data.List
+
+-- List with at least 1 member
+data List1 a = Cons1 a (List1 a) | Singleton a
+
+length1 : List1 a -> BinNat
+length1 (Singleton x) = Pos' U
+length1 (Cons1 hd tl) = Num.BinNat.succ (length1 tl)
+
+head1 : List1 a -> a
+head1 (Singleton x) = x
+head1 (Cons1 x _) = x
+
+list1ToList : List1 a -> [a]
+list1ToList (Singleton x) = Cons x Nil
+list1ToList (Cons1 x xs) = Cons x (list1ToList xs)
+
+tail1 : List1 a -> [a]
+tail1 (Singleton x) = Nil
+tail1 (Cons1 x xs) = list1ToList xs
+
+map1 : (a -> b) -> List1 a -> List1 b
+map1 f (Singleton x) = Singleton (f x)
+map1 f (Cons1 x xs) = Cons1 (f x) (map1 f xs)
+
+filter1 : List1 a -> (a -> Bool) -> [a]
+filter1 xs f = filter f (list1ToList xs)
+
+snoc1 : a -> List1 a -> List1 a
+snoc1 x (Singleton y) = Cons1 y (Singleton x)
+snoc1 x (Cons1 y ys) = Cons1 y (snoc1 x ys)
+
+foldr1 : (a -> b -> b) -> b -> List1 a -> b
+foldr1 f acc (Singleton x) = f x acc
+foldr1 f acc (Cons1 x xs)  = f x (foldr1 f acc xs)
+
+foldl1 : (b -> a -> b) -> b -> List1 a -> b
+foldl1 f acc (Singleton x) = f acc x
+foldl1 f acc (Cons1 x xs)  = foldl1 f (f acc x) xs
+
+listToList1mb : [a] -> Maybe (List1 a)
+listToList1mb Nil = Nothing
+listToList1mb (Cons x xs) = case listToList1mb xs of
+  Nothing => Just (Singleton x)
+  Just xs' => Just (Cons1 x xs')
+
+-- The given a is a default value
+listToList1 : a -> [a] -> List1 a
+listToList1 x xs = case listToList1mb xs of
+  Nothing => Singleton x  -- a default element
+  Just xs' => xs'
+
+-- The given a is 'cons'ed onto List
+consListToList1 : a -> [a] -> List1 a
+consListToList1 x Nil = Singleton x
+consListToList1 x (Cons y ys) = Cons1 x (consListToList1 y ys)

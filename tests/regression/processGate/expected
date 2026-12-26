@@ -1,0 +1,5 @@
+
+
+1 | module Spawn1
+prim_spawn is not supported on engine Lambda: a program with a store or with processes (Data.IOArray, Data.IORef, Control.ST, Control.Process) runs on engine Matrima
+

@@ -1,0 +1,20 @@
+package lambdamachine
+
+brief       = "LambdaMachine: the client of the Massimult compiler"
+license     = "Apache-2.0"
+
+sourcedir   = "client"
+
+prebuild    = "make -C native/libs/readline OUTDIR=$(pwd)/build/exec/LambdaMachine_app && make -C native/libs/ipc OUTDIR=$(pwd)/build/exec/LambdaMachine_app"
+
+opts        = "--whole-program"
+
+main        = Main
+
+executable  = LambdaMachine
+
+depends     = massimult
+            , contrib
+            , network
+            , just-a-parser
+            , elab-util

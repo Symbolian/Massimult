@@ -1,0 +1,241 @@
+module Data.InternalAVL
+
+import Data.Bool
+import Data.Maybe
+import Data.Ordering
+import Data.List
+import Num.BinNat
+
+
+-- AVL tree: (left, key, value, right, height)
+data Tree k v = Leaf | Node (Tree k v) k v (Tree k v) BinNat
+
+
+-- ── Height helpers ────────────────────────────────────────────────────────────
+
+height : Tree k v -> BinNat
+height Leaf              = Zero'
+height (Node _ _ _ _ h) = h
+
+maxBinNat : BinNat -> BinNat -> BinNat
+maxBinNat a b = if leq a b then b else a
+
+-- Rebuild a node with the correct height derived from its children.
+mkNode : Tree k v -> k -> v -> Tree k v -> Tree k v
+mkNode l k v r = Node l k v r (succ (maxBinNat (height l) (height r)))
+
+-- True when the right subtree is too tall: hr > hl + 1
+rightHeavy : BinNat -> BinNat -> Bool
+rightHeavy hl hr = lt (succ hl) hr
+
+-- True when the left subtree is too tall: hl > hr + 1
+leftHeavy : BinNat -> BinNat -> Bool
+leftHeavy hl hr = lt (succ hr) hl
+
+
+-- ── AVL rotations ─────────────────────────────────────────────────────────────
+
+rotateLeft : Tree k v -> Tree k v
+rotateLeft (Node l k v (Node rl rk rv rr _) _) = mkNode (mkNode l k v rl) rk rv rr
+rotateLeft t = t
+
+rotateRight : Tree k v -> Tree k v
+rotateRight (Node (Node ll lk lv lr _) k v r _) = mkNode ll lk lv (mkNode lr k v r)
+rotateRight t = t
+
+rebalance : Tree k v -> Tree k v
+rebalance Leaf = Leaf
+rebalance (Node l k v r _) =
+  let hl = height l
+      hr = height r
+      t  = mkNode l k v r in
+  if rightHeavy hl hr
+    then
+      case r of
+        Leaf => t
+        Node rl rk rv rr _ =>
+          if lt (height rr) (height rl)
+            then rotateLeft (mkNode l k v (rotateRight r))
+            else rotateLeft t
+    else if leftHeavy hl hr
+    then
+      case l of
+        Leaf => t
+        Node ll lk lv lr _ =>
+          if lt (height ll) (height lr)
+            then rotateRight (mkNode (rotateLeft l) k v r)
+            else rotateRight t
+    else t
+
+
+-- ── Core tree operations ──────────────────────────────────────────────────────
+
+insertTree : (k -> k -> Ordering) -> k -> v -> Tree k v -> Tree k v
+insertTree cmp k v Leaf = mkNode Leaf k v Leaf
+insertTree cmp k v (Node l k' v' r h) =
+  case cmp k k' of
+    LT => rebalance (mkNode (insertTree cmp k v l) k' v' r)
+    EQ => Node l k v r h
+    GT => rebalance (mkNode l k' v' (insertTree cmp k v r))
+
+lookupTree : (k -> k -> Ordering) -> k -> Tree k v -> Maybe v
+lookupTree cmp k Leaf = Nothing
+lookupTree cmp k (Node l k' v' r _) =
+  case cmp k k' of
+    LT => lookupTree cmp k l
+    EQ => Just v'
+    GT => lookupTree cmp k r
+
+-- Leftmost (minimum) key/value pair in the tree.
+minNode : Tree k v -> Maybe {k, v}
+minNode Leaf                = Nothing
+minNode (Node Leaf k v _ _) = Just {k, v}
+minNode (Node l _ _ _ _)   = minNode l
+
+-- Remove the leftmost node, rebalancing on the way up.
+deleteMin : Tree k v -> Tree k v
+deleteMin Leaf                = Leaf
+deleteMin (Node Leaf _ _ r _) = r
+deleteMin (Node l k v r _)   = rebalance (mkNode (deleteMin l) k v r)
+
+deleteTree : (k -> k -> Ordering) -> k -> Tree k v -> Tree k v
+deleteTree cmp k Leaf = Leaf
+deleteTree cmp k (Node l k' v' r _) =
+  case cmp k k' of
+    LT => rebalance (mkNode (deleteTree cmp k l) k' v' r)
+    GT => rebalance (mkNode l k' v' (deleteTree cmp k r))
+    EQ =>
+      case l of
+        Leaf => r
+        _ =>
+          case r of
+            Leaf => l
+            _ =>
+              case minNode r of
+                Nothing       => l
+                Just {mk, mv} => rebalance (mkNode l mk mv (deleteMin r))
+
+-- In-order traversal producing a sorted list of pairs.
+toListTree : Tree k v -> [{k, v}]
+toListTree Leaf             = []
+toListTree (Node l k v r _) = concat (toListTree l) [{k, v} | toListTree r]
+
+keysTree : Tree k v -> [k]
+keysTree Leaf              = []
+keysTree (Node l k _ r _) = concat (keysTree l) [k | keysTree r]
+
+valuesTree : Tree k v -> [v]
+valuesTree Leaf              = []
+valuesTree (Node l _ v r _) = concat (valuesTree l) [v | valuesTree r]
+
+sizeTree : Tree k v -> BinNat
+sizeTree Leaf             = Zero'
+sizeTree (Node l _ _ r _) = succ (plus (sizeTree l) (sizeTree r))
+
+
+-- ── Insert with combining function ───────────────────────────────────────────
+
+insertWithTree : (k -> k -> Ordering) -> (v -> v -> v) -> k -> v -> Tree k v -> Tree k v
+insertWithTree cmp f k v Leaf = mkNode Leaf k v Leaf
+insertWithTree cmp f k v (Node l k' v' r h) =
+  case cmp k k' of
+    LT => rebalance (mkNode (insertWithTree cmp f k v l) k' v' r)
+    EQ => Node l k' (f v v') r h
+    GT => rebalance (mkNode l k' v' (insertWithTree cmp f k v r))
+
+
+-- ── In-place value updates (no structural change) ────────────────────────────
+
+-- Apply f to the value at key k; do nothing if key absent.
+adjustTree : (k -> k -> Ordering) -> (v -> v) -> k -> Tree k v -> Tree k v
+adjustTree cmp f k Leaf = Leaf
+adjustTree cmp f k (Node l k' v' r h) =
+  case cmp k k' of
+    LT => Node (adjustTree cmp f k l) k' v' r h
+    EQ => Node l k' (f v') r h
+    GT => Node l k' v' (adjustTree cmp f k r) h
+
+
+-- ── General update (can insert, update, or delete) ───────────────────────────
+
+updateTree : (k -> k -> Ordering) -> (Maybe v -> Maybe v) -> k -> Tree k v -> Tree k v
+updateTree cmp f k Leaf =
+  case f Nothing of
+    Nothing => Leaf
+    Just v  => mkNode Leaf k v Leaf
+updateTree cmp f k (Node l k' v' r h) =
+  case cmp k k' of
+    LT => rebalance (mkNode (updateTree cmp f k l) k' v' r)
+    GT => rebalance (mkNode l k' v' (updateTree cmp f k r))
+    EQ =>
+      case f (Just v') of
+        Just v'' => Node l k' v'' r h
+        Nothing  =>
+          case l of
+            Leaf => r
+            _ =>
+              case r of
+                Leaf => l
+                _ =>
+                  case minNode r of
+                    Nothing       => l
+                    Just {mk, mv} => rebalance (mkNode l mk mv (deleteMin r))
+
+
+-- ── Extremes ──────────────────────────────────────────────────────────────────
+
+-- Rightmost (maximum) key/value pair.
+maxNode : Tree k v -> Maybe {k, v}
+maxNode Leaf                = Nothing
+maxNode (Node _ k v Leaf _) = Just {k, v}
+maxNode (Node _ _ _ r _)   = maxNode r
+
+
+-- ── Fold traversals ───────────────────────────────────────────────────────────
+
+foldlTree : (b -> v -> b) -> b -> Tree k v -> b
+foldlTree f acc Leaf             = acc
+foldlTree f acc (Node l _ v r _) = foldlTree f (f (foldlTree f acc l) v) r
+
+foldrTree : (v -> b -> b) -> b -> Tree k v -> b
+foldrTree f acc Leaf             = acc
+foldrTree f acc (Node l _ v r _) = foldrTree f (f v (foldrTree f acc r)) l
+
+foldlWithKeyTree : (b -> k -> v -> b) -> b -> Tree k v -> b
+foldlWithKeyTree f acc Leaf             = acc
+foldlWithKeyTree f acc (Node l k v r _) = foldlWithKeyTree f (f (foldlWithKeyTree f acc l) k v) r
+
+foldrWithKeyTree : (k -> v -> b -> b) -> b -> Tree k v -> b
+foldrWithKeyTree f acc Leaf             = acc
+foldrWithKeyTree f acc (Node l k v r _) = foldrWithKeyTree f (f k v (foldrWithKeyTree f acc r)) l
+
+
+-- ── Map traversals (tree shape preserved; reuse existing height h) ────────────
+
+mapTree : (a -> b) -> Tree k a -> Tree k b
+mapTree f Leaf             = Leaf
+mapTree f (Node l k v r h) = Node (mapTree f l) k (f v) (mapTree f r) h
+
+mapWithKeyTree : (k -> a -> b) -> Tree k a -> Tree k b
+mapWithKeyTree f Leaf             = Leaf
+mapWithKeyTree f (Node l k v r h) = Node (mapWithKeyTree f l) k (f k v) (mapWithKeyTree f r) h
+
+
+-- ── Range query ───────────────────────────────────────────────────────────────
+
+-- Returns {lo, hi} where lo is the greatest key ≤ query and hi is the least key ≥ query.
+lookupBetweenTree : (k -> k -> Ordering) -> k -> Tree k v -> {Maybe {k, v}, Maybe {k, v}}
+lookupBetweenTree cmp k Leaf = {Nothing, Nothing}
+lookupBetweenTree cmp k (Node l k' v' r _) =
+  case cmp k k' of
+    EQ => {Just {k', v'}, Just {k', v'}}
+    LT =>
+      let {lo, hi} = lookupBetweenTree cmp k l in
+      {lo, case hi of
+        Nothing => Just {k', v'}
+        Just _  => hi}
+    GT =>
+      let {lo, hi} = lookupBetweenTree cmp k r in
+      {case lo of
+        Nothing => Just {k', v'}
+        Just _  => lo, hi}

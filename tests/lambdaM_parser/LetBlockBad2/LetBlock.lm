@@ -1,0 +1,8 @@
+module Test
+
+import Data.List
+
+function = let
+xs = [0]
+ys = [1]
+  in concat xs ys

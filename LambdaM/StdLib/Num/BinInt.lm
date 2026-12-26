@@ -1,0 +1,160 @@
+module Num.BinInt
+
+import Num.BinPos
+import Data.Maybe
+import Data.Ordering
+
+-- Positve and negative numbers
+data BinInt
+              = Zero
+              | Pos BinPos
+              | Neg BinPos
+
+negate : BinInt -> BinInt
+negate Zero = Zero
+negate (Pos n) = Neg n
+negate (Neg n) = Pos n
+
+succ Zero = Pos U
+succ (Pos n) = Pos (Num.BinPos.succ n)
+succ (Neg U) = Zero
+succ (Neg n) = Neg (Num.BinPos.pred n)
+
+pred Zero = Neg U
+pred (Pos U) = Zero
+pred (Pos n) = Pos (Num.BinPos.pred n)
+pred (Neg n) = Neg (Num.BinPos.succ n)
+
+-- double : BinInt -> BinInt
+double  Zero    = Zero
+double (Pos a') = Pos (O a')
+double (Neg a') = Neg (O a')
+
+-- Succ double
+-- dpo : BinInt -> BinInt
+dpo  Zero    = Pos U
+dpo (Pos a') = Pos (I a')
+dpo (Neg a') = Neg (Num.BinPos.dmo a')
+
+-- Pred double
+-- dmo : BinInt -> BinInt
+dmo  Zero      = Neg U
+dmo (Neg a')   = Neg (I a')
+dmo (Pos a')   = Pos (Num.BinPos.dmo a')
+
+-- minus' : BinPos -> BinPos -> BinInt
+minus' (I a') (I b') = double (minus' a' b')
+minus' (I a') (O b') = dpo (minus' a' b')
+minus' (I a')  U     = Pos (O a')
+minus' (O a') (I b') = dmo (minus' a' b')
+minus' (O a') (O b') = double (minus' a' b')
+minus' (O a')  U     = Pos (Num.BinPos.dmo a')
+minus'  U     (I b') = Neg (O b')
+minus'  U     (O b') = Neg (Num.BinPos.dmo b')
+minus'  U      U     = Zero
+
+plus Zero Zero = Zero
+plus Zero (Pos m) = Pos m
+plus Zero (Neg m) = Neg m
+plus (Pos n) Zero = Pos n
+plus (Neg n) Zero = Neg n
+plus (Pos n) (Pos m) = Pos (Num.BinPos.plus n m)
+plus (Neg n) (Neg m) = Neg (Num.BinPos.plus n m)
+plus (Pos n) (Neg m) = minus' n m
+plus (Neg n) (Pos m) = minus' m n
+
+minus Zero Zero = Zero
+minus Zero (Pos m) = Neg m
+minus Zero (Neg m) = Pos m
+minus (Pos n) Zero = Pos n
+minus (Neg n) Zero = Neg n
+minus (Pos n) (Pos m) = minus' n m
+minus (Neg n) (Neg m) = minus' m n
+minus (Pos n) (Neg m) = Pos (Num.BinPos.plus n m)
+minus (Neg n) (Pos m) = Neg (Num.BinPos.plus n m)
+
+mult Zero Zero = Zero
+mult Zero (Pos m) = Zero
+mult Zero (Neg m) = Zero
+mult (Pos n) Zero = Zero
+mult (Neg n) Zero = Zero
+mult (Pos n) (Pos m) = Pos (Num.BinPos.mult n m)
+mult (Neg n) (Neg m) = Pos (Num.BinPos.mult n m)
+mult (Pos n) (Neg m) = Neg (Num.BinPos.mult n m)
+mult (Neg n) (Pos m) = Neg (Num.BinPos.mult n m)
+
+
+div : BinInt -> BinPos -> BinInt
+div Zero m = Zero
+div (Pos n) m = if (Num.BinPos.lt n m) then Zero else
+                  if (Num.BinPos.eq n m) then (Pos (U)) else
+                     succ (div (Num.BinInt.minus' n m) m) --minus' subtracts two BinPos to BinInt
+div (Neg n) m = if (Num.BinPos.lt n m) then (Neg (U)) else
+                  if (Num.BinPos.eq n m) then (Neg (U)) else
+                     pred (div (Num.BinInt.plus (Neg n) (Pos m)) m)
+
+-- eg div 200 18 => 2  *negatives interesting*
+mod : BinInt -> BinPos -> BinInt
+mod Zero x = Zero
+mod (Pos n) m = if (Num.BinPos.lt n m) then (Pos n) else
+                  if (Num.BinPos.eq n m) then Zero else
+                     (mod (Num.BinInt.minus' n m) m)
+mod (Neg n) m = if (Num.BinPos.lt n m) then (Num.BinInt.minus' m n) else
+                  if (Num.BinPos.eq n m) then Zero else
+                     (mod (Num.BinInt.plus (Neg n) (Pos m)) m)
+
+
+eq : BinInt -> BinInt -> Bool
+eq Zero Zero       = True
+eq Zero (Pos x)    = False
+eq Zero (Neg y)    = False
+eq (Pos x) Zero    = False
+eq (Pos x) (Pos y) = Num.BinPos.eq x y
+eq (Pos x) (Neg y) = False
+eq (Neg x) Zero    = False
+eq (Neg x) (Pos y) = False
+eq (Neg x) (Neg y) = Num.BinPos.eq x y
+
+leq : BinInt -> BinInt -> Bool
+leq Zero Zero       = True
+leq Zero (Pos y)    = True
+leq Zero (Neg y)    = False
+leq (Pos x) Zero    = False
+leq (Pos x) (Neg y) = False
+leq (Pos x) (Pos y) = Num.BinPos.leq x y
+leq (Neg x) Zero    = True
+leq (Neg x) (Pos y) = True
+leq (Neg x) (Neg y) = not (Num.BinPos.lt x y)
+
+compare : BinInt -> BinInt -> Ordering
+compare Zero Zero = EQ
+compare Zero (Pos y) = LT
+compare Zero (Neg y) = GT
+compare (Pos x) Zero = GT
+compare (Neg x) Zero = LT
+compare (Pos x) (Pos y) = Num.BinPos.compare x y
+compare (Neg x) (Neg y) = Num.BinPos.compare y x
+compare (Pos x) (Neg y) = GT
+compare (Neg x) (Pos y) = LT
+
+-- Less than, one walk: `compare` decides it without asking `leq` and then `eq`.
+lt     : BinInt -> BinInt -> Bool
+lt x y = case compare x y of
+  LT => True
+  _  => False
+
+gt     : BinInt -> BinInt -> Bool
+gt x y = not (leq x y)
+
+
+-- if y goes into x exactly, Just division is given, else Nothing
+exactBinIntDivision : BinInt -> BinInt -> Maybe BinInt
+exactBinIntDivision x Zero = Nothing
+exactBinIntDivision x (Pos y) = if eq (mod x y) Zero then Just (div x y) else Nothing
+exactBinIntDivision x (Neg y) = if eq (mod x y) Zero then Just (negate (div x y)) else Nothing
+
+exactBinIntDivision' : Maybe BinInt -> Maybe BinInt -> Maybe BinInt
+exactBinIntDivision' Nothing _ = Nothing
+exactBinIntDivision' _ Nothing = Nothing
+exactBinIntDivision' (Just x) (Just y) = exactBinIntDivision x y
+

@@ -1,0 +1,135 @@
+module Data.STArray
+
+import Control.ST
+import Data.Bool
+import Data.List
+
+-- Mutable arrays inside an ST region: the IOArray operations
+-- over the region's token. STArray s a is a compiler builtin; the functions of
+-- the first section are one primitive each, the rest thread the token by hand.
+-- A write evaluates its value to full normal form; indices are 0-based Ints, out
+-- of range is an error; a store lives until freeSTArray or the end
+-- of its region, when runST frees what the region left.
+
+-- ── Primitives ────────────────────────────────────────────────────────────────
+
+newSTArray : Int -> a -> ST s (STArray s a)
+newSTArray n x = MkST (\w. case prim_stArrayNew n x w of
+                             {a, w'} => MkSTRes a w')
+
+readSTArray : STArray s a -> Int -> ST s a
+readSTArray a i = MkST (\w. case prim_stArrayRead a i w of
+                              {x, w'} => MkSTRes x w')
+
+writeSTArray : STArray s a -> Int -> a -> ST s Unit
+writeSTArray a i x = MkST (\w. MkSTRes {} (prim_stArrayWrite a i x w))
+
+-- pure: the length is in the handle
+numSTElements : STArray s a -> Int
+numSTElements a = stArrayLength a
+
+-- a snapshot copy (at most 65534 elements, the width of a tuple)
+freezeSTArray : STArray s a -> ST s (Array a)
+freezeSTArray a = MkST (\w. case prim_stArrayFreeze a w of
+                              {t, w'} => MkSTRes t w')
+
+thawSTArray : Array a -> ST s (STArray s a)
+thawSTArray t = MkST (\w. case prim_stArrayThaw t w of
+                            {a, w'} => MkSTRes a w')
+
+-- dst dstStart src srcStart len; overlapping ranges and dst == src allowed
+copySTArray : STArray s a -> Int -> STArray s a -> Int -> Int -> ST s Unit
+copySTArray dst ds src ss len = MkST (\w. MkSTRes {} (prim_stArrayCopy dst ds src ss len w))
+
+-- the old value out, the new one in, one store operation
+exchangeSTArray : STArray s a -> Int -> a -> ST s a
+exchangeSTArray a i x = MkST (\w. case prim_stArrayExchange a i x w of
+                                    {old, w'} => MkSTRes old w')
+
+-- a snapshot copy of the slots [start, start + len) (at most 65534)
+freezeSTArrayRange : STArray s a -> Int -> Int -> ST s (Array a)
+freezeSTArrayRange a start len = MkST (\w. case prim_stArrayFreezeRange a start len w of
+                                             {t, w'} => MkSTRes t w')
+
+-- a copy of the elements [start, start + len) of the Array; the Array is untouched
+thawSTArrayRange : Array a -> Int -> Int -> ST s (STArray s a)
+thawSTArrayRange t start len = MkST (\w. case prim_stArrayThawRange t start len w of
+                                           {a, w'} => MkSTRes a w')
+
+freeSTArray : STArray s a -> ST s Unit
+freeSTArray a = MkST (\w. MkSTRes {} (prim_stArrayFree a w))
+
+-- ── Library ───────────────────────────────────────────────────────────────────
+
+lenInt : Int -> [a] -> Int
+lenInt n [] = n
+lenInt n [_ | xs] = lenInt (plusInt n 1) xs
+
+writeListFrom : STArray s a -> Int -> [a] -> STWorld s -> STWorld s
+writeListFrom a i [] w = w
+writeListFrom a i [x | xs] w = writeListFrom a (plusInt i 1) xs (prim_stArrayWrite a i x w)
+
+newListSTArray : [a] -> ST s (STArray s a)
+newListSTArray [] = MkST (\w. case prim_stArrayThaw #[] w of
+                                {a, w'} => MkSTRes a w')
+newListSTArray [x | xs] = MkST (\w. case prim_stArrayNew (lenInt 1 xs) x w of
+                                      {a, w'} => MkSTRes a (writeListFrom a 1 xs w'))
+
+generateFrom : STArray s a -> Int -> Int -> (Int -> ST s a) -> STWorld s -> STWorld s
+generateFrom a i n f w =
+  if geInt i n
+    then w
+    else case f i of
+           MkST act => case act w of
+                         MkSTRes x w' => generateFrom a (plusInt i 1) n f (prim_stArrayWrite a i x w')
+
+generateSTArray : Int -> (Int -> ST s a) -> ST s (STArray s a)
+generateSTArray n f =
+  MkST (\w. if leInt n 0
+              then (case prim_stArrayThaw #[] w of
+                      {a, w'} => MkSTRes a w')
+              else case f 0 of
+                     MkST act => case act w of
+                                   MkSTRes x w1 => case prim_stArrayNew n x w1 of
+                                                     {a, w2} => MkSTRes a (generateFrom a 1 n f w2))
+
+getElemsFrom : STArray s a -> Int -> [a] -> STWorld s -> STRes s [a]
+getElemsFrom a i acc w =
+  if ltInt i 0
+    then MkSTRes acc w
+    else case prim_stArrayRead a i w of
+           {x, w'} => getElemsFrom a (subInt i 1) [x | acc] w'
+
+-- by reads: any size
+getSTElems : STArray s a -> ST s [a]
+getSTElems a = MkST (\w. getElemsFrom a (subInt (stArrayLength a) 1) [] w)
+
+modifySTArray : STArray s a -> Int -> (a -> a) -> ST s Unit
+modifySTArray a i f = MkST (\w. case prim_stArrayRead a i w of
+                                  {x, w'} => MkSTRes {} (prim_stArrayWrite a i (f x) w'))
+
+swapSTArray : STArray s a -> Int -> Int -> ST s Unit
+swapSTArray a i j = MkST (\w. case prim_stArrayRead a i w of
+                                {x, w1} => case prim_stArrayRead a j w1 of
+                                             {y, w2} => MkSTRes {} (prim_stArrayWrite a j x (prim_stArrayWrite a i y w2)))
+
+fillFrom : STArray s a -> Int -> Int -> a -> STWorld s -> STWorld s
+fillFrom a i n x w =
+  if geInt i n
+    then w
+    else fillFrom a (plusInt i 1) n x (prim_stArrayWrite a i x w)
+
+fillSTArray : STArray s a -> a -> ST s Unit
+fillSTArray a x = MkST (\w. MkSTRes {} (fillFrom a 0 (stArrayLength a) x w))
+
+foldFrom : (b -> a -> ST s b) -> b -> STArray s a -> Int -> Int -> STWorld s -> STRes s b
+foldFrom f acc a i n w =
+  if geInt i n
+    then MkSTRes acc w
+    else case prim_stArrayRead a i w of
+           {x, w1} => case f acc x of
+                        MkST act => case act w1 of
+                                      MkSTRes acc' w2 => foldFrom f acc' a (plusInt i 1) n w2
+
+foldSTArrayM : (b -> a -> ST s b) -> b -> STArray s a -> ST s b
+foldSTArrayM f z a = MkST (\w. foldFrom f z a 0 (stArrayLength a) w)

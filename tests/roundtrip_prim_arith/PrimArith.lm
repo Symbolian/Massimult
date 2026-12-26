@@ -1,0 +1,3 @@
+module PrimArith
+
+main = plusInt (mulInt 6 7) (subInt 10 10)

@@ -1,0 +1,3 @@
+rm -rf build
+
+$1 -l one:two -t -n Lambda RootList.lm

@@ -1,0 +1,14 @@
+module Suite.MutualBug
+
+
+import Num.Nat
+
+mutual
+  dummy : Nat
+  dummy = indirection
+
+  indirection : Nat
+  indirection = 1
+
+main : Nat
+main = dummy

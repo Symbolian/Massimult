@@ -1,0 +1,12 @@
+module PrimArithShare
+
+import Num.Nat
+
+sumTo : Nat -> Int -> Int
+sumTo Z acc = acc
+sumTo (S n) acc = sumTo n (plusInt acc 3)
+
+expensive : Int
+expensive = sumTo 100 0
+
+main = plusInt expensive (plusInt expensive expensive)

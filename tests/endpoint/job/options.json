@@ -1,0 +1,10 @@
+{
+  "protocol": 1,
+  "client": "by hand",
+  "stdlib": "",
+  "threads": 0,
+  "profile": "",
+  "hints": [],
+  "roots": [],
+  "limits": {}
+}

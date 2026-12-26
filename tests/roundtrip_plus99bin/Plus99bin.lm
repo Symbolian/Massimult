@@ -1,0 +1,9 @@
+module Plus99Bin
+
+import Num.Nat
+import Num.Conversions
+import Num.BinInt
+
+
+main : BinInt
+main = plus 99 99

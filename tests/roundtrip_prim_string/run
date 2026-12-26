@@ -1,0 +1,9 @@
+rm -rf build
+$1 -l ../../ -t -n Lambda PrimString.lm
+$1 -l ../../ -t -n Lambda PrimStringLenAt.lm
+$1 -l ../../ -t -n Lambda PrimStringTakeDrop.lm
+$1 -l ../../ -t -n Lambda PrimStringAppendCmp.lm
+$1 -l ../../ -t -n Lambda PrimStrNum.lm
+$1 -l ../../ -t -n Lambda PrimStrCast.lm
+$1 -l ../../ -t -n Lambda PrimStringLoop.lm
+$1 -l ../../ -t -n Lambda PrimStringPar.lm

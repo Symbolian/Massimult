@@ -1,0 +1,6 @@
+module AbsHelper
+
+import Num.BinNat
+
+twiceOf : BinNat -> BinNat
+twiceOf n = Num.BinNat.plus n n

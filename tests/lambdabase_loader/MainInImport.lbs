@@ -1,0 +1,5 @@
+(lambdabase 2
+  (module Loader.MainInImport)
+  (import Loader.HasMain)
+  (main Loader.MainInImport.main)
+  (func Loader.MainInImport.main (int 1)))

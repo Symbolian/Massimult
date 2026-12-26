@@ -1,0 +1,72 @@
+module Data.List2
+
+import Num.Nat
+import Num.BinNat
+import Data.Maybe
+import Data.List
+import Data.List1
+
+
+-- List with at least 2 elements
+data List2 a = Cons2 a (List2 a) | Pair a a
+
+length2 : List2 a -> BinNat
+length2 (Pair x y) = 2
+length2 (Cons2 hd tl) = Num.BinNat.succ (length2 tl)
+
+head2 : List2 a -> a
+head2 (Cons2 x _) = x
+head2 (Pair x y) = x
+
+headHead2 : List2 a -> a
+headHead2 (Cons2 x xs) = head2 xs
+headHead2 (Pair x y) = y
+
+list2ToList1 : List2 a -> List1 a
+list2ToList1 (Pair x y) = Cons1 x (Singleton y)
+list2ToList1 (Cons2 x xs) = Cons1 x (list2ToList1 xs)
+
+list2ToList : List2 a -> [a]
+list2ToList xs = list1ToList (list2ToList1 xs)
+
+list1ToList2mb : List1 a -> Maybe (List2 a)
+list1ToList2mb (Singleton x) = Nothing
+list1ToList2mb (Cons1 x (Singleton y)) = Just (Pair x y)
+list1ToList2mb (Cons1 x (Cons1 y ys)) = case list1ToList2mb (Cons1 y ys) of
+  Nothing => Just (Pair x y)
+  Just ys' => Just (Cons2 x ys')
+
+-- The given a is a default value
+list1ToList2 : a -> List1 a -> List2 a
+list1ToList2 x (Singleton y) = Pair x y  -- the extra default value is used
+list1ToList2 x (Cons1 y xs) = case list1ToList2mb (Cons1 y xs) of
+  Nothing => Pair x y  -- the extra default value is used
+  Just yxs => yxs
+
+-- The given a is 'cons'ed onto List
+consList1ToList2 : a -> List1 a -> List2 a
+consList1ToList2 x (Singleton y) = Pair x y
+consList1ToList2 x (Cons1 y ys) = Cons2 x (consList1ToList2 y ys)
+
+consListToList2 : a -> a -> [a] -> List2 a
+consListToList2 x y zs = consList1ToList2 x (consListToList1 y zs)
+
+tail2 : List2 a -> List1 a
+tail2 (Pair x y) = Singleton y
+tail2 (Cons2 x xs) = list2ToList1 xs
+
+map2 : (a -> b) -> List2 a -> List2 b
+map2 f (Pair x y) = Pair (f x) (f y)
+map2 f (Cons2 x xs) = Cons2 (f x) (map2 f xs)
+
+snoc2 : a -> List2 a -> List2 a
+snoc2 z (Pair x y) = Cons2 x (Pair y z)
+snoc2 x (Cons2 y ys) = Cons2 y (snoc2 x ys)
+
+foldr2 : (a -> b -> b) -> b -> List2 a -> b
+foldr2 f acc (Pair x y)  = f x (f y acc)
+foldr2 f acc (Cons2 x xs) = f x (foldr2 f acc xs)
+
+foldl2 : (b -> a -> b) -> b -> List2 a -> b
+foldl2 f acc (Pair x y)  = f (f acc x) y
+foldl2 f acc (Cons2 x xs) = foldl2 f (f acc x) xs

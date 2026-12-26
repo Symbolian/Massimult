@@ -1,0 +1,8 @@
+module PrimDivLoop
+
+import Data.Bool
+
+digits : Int -> Int
+digits n = if ltInt n 10 then 1 else plusInt 1 (digits (quotInt n 10))
+
+main = digits 9223372036854775807

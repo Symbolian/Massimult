@@ -1,0 +1,11 @@
+module UsingDecl
+
+import Num.Nat
+import Num.BinNat
+
+-- using declaration disambiguates plus for all subsequent definitions
+
+add : Nat -> Nat -> Nat
+add a b = plus a b
+
+main = add 1 2

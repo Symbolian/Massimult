@@ -1,0 +1,26 @@
+module Control.PrimIO.Loops
+
+import Control.PrimIO
+import Data.List
+
+-- IO loops over lists, the World threaded by hand (one monad step per call),
+-- in a module of their own so that Control.PrimIO stays free of Data.List.
+
+mapFrom : (a -> IO b) -> [a] -> World -> IORes [b]
+mapFrom f [] w = MkIORes [] w
+mapFrom f [x | xs] w = case f x of
+  MkIO act => case act w of
+    MkIORes y w1 => case mapFrom f xs w1 of
+      MkIORes ys w2 => MkIORes [y | ys] w2
+
+mapIO : (a -> IO b) -> [a] -> IO [b]
+mapIO f xs = MkIO (\w. mapFrom f xs w)
+
+forFrom : [a] -> (a -> IO Unit) -> World -> World
+forFrom [] f w = w
+forFrom [x | xs] f w = case f x of
+  MkIO act => case act w of
+    MkIORes _ w' => forFrom xs f w'
+
+forIO_ : [a] -> (a -> IO Unit) -> IO Unit
+forIO_ xs f = MkIO (\w. MkIORes {} (forFrom xs f w))

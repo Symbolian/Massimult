@@ -1,0 +1,7 @@
+package peer
+
+main = Peer
+
+executable = peer
+
+depends = network

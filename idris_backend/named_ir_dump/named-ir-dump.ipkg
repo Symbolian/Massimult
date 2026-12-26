@@ -1,0 +1,11 @@
+package named-ir-dump
+
+brief = "Inspect Idris 2 NamedCExp and NamedDef compiler output"
+sourcedir = "src"
+main = Main
+executable = idris2-named-ir
+depends = idris2, contrib, network
+modules = NamedDump, GeneratedData, GeneratedFunctions, ToLambdaBase,
+          IdrisLB.SExp, IdrisLB.Stdio, IdrisLB.State, IdrisLB.Prims, IdrisLB.Analysis,
+          IdrisLB.Helpers, IdrisLB.Term, IdrisLB.PostPass, IdrisLB.Specialise, IdrisLB.Simplify, IdrisLB.Enums
+opts = "--cg chez"

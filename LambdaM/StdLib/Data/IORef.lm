@@ -1,0 +1,65 @@
+module Data.IORef
+
+import Control.PrimIO
+import Data.Bool
+
+-- IORef is a compiler builtin (Internal.IORef): one mutable cell in IO whose
+-- identity survives every write. At the machine it is an
+-- IOArray of one slot: the coercions RefOfArray and ArrayOfRef are this module's
+-- own and are compiled away after inference, so every function below is one
+-- IOArray operation at index 0, World-passing inside. A write evaluates the
+-- value to full normal form before it is stored (deeper than GHC's modifyIORef');
+-- a Lazy is stored as it is and its work runs once over all reads. The store lives
+-- until freeIORef or the end of the run. Engine Matrima runs
+-- IORef programs; every other one refuses them before the run.
+
+newIORef : a -> IO (IORef a)
+newIORef x = MkIO (\w. case prim_ioArrayNew 1 x w of
+                         {a, w'} => MkIORes (RefOfArray a) w')
+
+readIORef : IORef a -> IO a
+readIORef r = MkIO (\w. case prim_ioArrayRead (ArrayOfRef r) 0 w of
+                          {x, w'} => MkIORes x w')
+
+writeIORef : IORef a -> a -> IO Unit
+writeIORef r x = MkIO (\w. MkIORes {} (prim_ioArrayWrite (ArrayOfRef r) 0 x w))
+
+-- strict: the new value is evaluated before it is stored, as every write is
+modifyIORef : IORef a -> (a -> a) -> IO Unit
+modifyIORef r f = MkIO (\w. case prim_ioArrayRead (ArrayOfRef r) 0 w of
+                              {x, w1} => MkIORes {} (prim_ioArrayWrite (ArrayOfRef r) 0 (f x) w1))
+
+modifyIORef' : IORef a -> (a -> a) -> IO Unit
+modifyIORef' r f = MkIO (\w. case prim_ioArrayRead (ArrayOfRef r) 0 w of
+                               {x, w1} => MkIORes {} (prim_ioArrayWrite (ArrayOfRef r) 0 (f x) w1))
+
+-- f gives the new value and the result; one world chain makes it atomic
+atomicModifyIORef' : IORef a -> (a -> {a, b}) -> IO b
+atomicModifyIORef' r f = MkIO (\w. case prim_ioArrayRead (ArrayOfRef r) 0 w of
+                                     {x, w1} => case f x of
+                                       {y, b} => MkIORes b (prim_ioArrayWrite (ArrayOfRef r) 0 y w1))
+
+atomicModifyIORef : IORef a -> (a -> {a, b}) -> IO b
+atomicModifyIORef r f = MkIO (\w. case prim_ioArrayRead (ArrayOfRef r) 0 w of
+                                    {x, w1} => case f x of
+                                      {y, b} => MkIORes b (prim_ioArrayWrite (ArrayOfRef r) 0 y w1))
+
+atomicWriteIORef : IORef a -> a -> IO Unit
+atomicWriteIORef r x = MkIO (\w. MkIORes {} (prim_ioArrayWrite (ArrayOfRef r) 0 x w))
+
+-- the old value out, the new one in, one store operation: a compound taken out
+-- of a ref is unique again, so an in-place tupleSet on it copies nothing
+exchangeIORef : IORef a -> a -> IO a
+exchangeIORef r x = MkIO (\w. case prim_ioArrayExchange (ArrayOfRef r) 0 x w of
+                                {old, w'} => MkIORes old w')
+
+atomicSwapIORef : IORef a -> a -> IO a
+atomicSwapIORef r x = exchangeIORef r x
+
+-- every later use of the ref is an error
+freeIORef : IORef a -> IO Unit
+freeIORef r = MkIO (\w. MkIORes {} (prim_ioArrayFree (ArrayOfRef r) w))
+
+-- pure: one cell or two (the handles' indices, never reused in a run)
+sameIORef : IORef a -> IORef a -> Bool
+sameIORef r s = ioArraySame (ArrayOfRef r) (ArrayOfRef s)

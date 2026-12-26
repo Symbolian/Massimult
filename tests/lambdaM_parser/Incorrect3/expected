@@ -1,0 +1,5 @@
+LambdaMachine> ParseError: Parse errors: PARSING ERROR: Indent farther inside @ L3:7
+Last commited @ L3:7
+Next token: identifier main @ L5:1-L5:5
+State: MkState {skipIndentCheck = False}
+File.lm> Bye for now!

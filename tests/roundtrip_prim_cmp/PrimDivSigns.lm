@@ -1,0 +1,13 @@
+module PrimDivSigns
+
+-- R7RS sign matrix: quot truncates toward zero, rem has the dividend's sign,
+-- mod the divisor's. No negative literals exist -- negate via subInt.
+n7 : Int
+n7 = subInt 0 7
+
+n2 : Int
+n2 = subInt 0 2
+
+main = { quotInt 7 2, quotInt n7 2, quotInt 7 n2, quotInt n7 n2
+       , remInt 7 2, remInt n7 2, remInt 7 n2, remInt n7 n2
+       , modInt 7 2, modInt n7 2, modInt 7 n2, modInt n7 n2 }

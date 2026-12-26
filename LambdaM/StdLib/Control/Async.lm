@@ -1,0 +1,57 @@
+module Control.Async
+
+import Data.List
+
+pure : a -> Async a
+pure x = Pure x
+
+bind : Async a -> (a -> Async b) -> Async b
+bind act f = Bind act (\x. f x)
+
+seqap : Async (a -> b) -> Async a -> Async b
+seqap a b = do
+  f <- a
+  x <- b
+  Pure $ f x
+
+ap : Async (a -> b) -> Async a -> Async b
+ap a b = Join (\f x. f x) a b
+
+map : (a -> b) -> Async a -> Async b
+map f act = Map (\x. f x) act
+
+parmap : (a -> b) -> List a -> Async (List b)
+parmap f Nil = Pure Nil
+parmap f (Cons x xs) =
+  Join (\x xs. Cons x xs) (Pure (f x)) (parmap f xs)
+
+traverse : (a -> Async b) -> List a -> Async (List b)
+traverse f Nil = Pure Nil
+traverse f (Cons x xs) = do
+  y <- f x
+  ys <- traverse f xs
+  pure (Cons y ys)
+
+partraverse : (a -> Async b) -> List a -> Async (List b)
+partraverse f Nil = Pure Nil
+partraverse f (Cons x xs) =
+  Join (\x xs. Cons x xs) (f x) (partraverse f xs)
+
+seq : List (Async a) -> Async (List a)
+seq Nil = Pure []
+seq (Cons x xs) = do
+  x <- x
+  xs <- seq xs
+  Pure $ Cons x xs
+
+par' : [Async a] -> Async [a]
+par' Nil = Pure []
+par' (Cons x xs) = Join (\x xs. Cons x xs) x (par' xs)
+
+parseq : Bool -> [Async a] -> Async [a]
+parseq False = seq
+parseq True = par'
+parfilter : (a -> Bool) -> List a -> Async (List a)
+parfilter f Nil = Pure Nil
+parfilter f (Cons x xs) =
+  [| (\rest. let c = f x in if c then Cons x rest else rest) (parfilter f xs) |]

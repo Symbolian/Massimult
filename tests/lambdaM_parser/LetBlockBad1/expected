@@ -1,0 +1,5 @@
+LambdaMachine> ParseError: Parse errors: PARSING ERROR: keyword 'in' @ L7:11-L7:12
+Last commited @ L6:13
+Next token: symbol = @ L7:11-L7:12
+State: MkState {skipIndentCheck = False}
+LetBlock.lm> Bye for now!

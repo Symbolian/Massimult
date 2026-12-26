@@ -1,0 +1,4 @@
+rm -rf build
+
+$1 -l ../../../ -t -n Lambda NoMain.lm
+echo "exit $?"

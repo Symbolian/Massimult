@@ -1,0 +1,13 @@
+module SockNoClose
+
+import Control.PrimIO
+import Control.Socket
+
+-- Regression: a socket left open when the evaluation ends must be closed at its
+-- end, not crash it.
+-- The port is ephemeral and must never reach the result (nondeterministic).
+main : IO Int
+main = do
+  lp <- listen 0
+  case lp of
+    {l, port} => pure 1

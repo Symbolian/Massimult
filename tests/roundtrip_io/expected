@@ -1,0 +1,8 @@
+
+{"hello world\n", 12}
+
+{"alpha|beta|gamma|", "one|two|"}
+
+{False, True, False}
+
+10

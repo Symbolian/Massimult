@@ -1,0 +1,4 @@
+rm -rf build
+$1 -l ../../../ -t -n Lambda LetRec.lm
+$1 -l ../../../ -t -n Lambda LetClash.lm
+$1 -l ../../../ -t -n Lambda LetEscape.lm

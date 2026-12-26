@@ -1,0 +1,9 @@
+rm -rf build
+
+# The main file given by absolute path from another directory (what the LSP
+# does): its program-local import, the sibling AbsHelper.lm, must resolve
+# beside the file. LoadFile :: loadWithImports used to drop the root component
+# of the path, so the candidates became relative to the current directory
+# (which only worked from /; /tmp is where it failed).
+here=$(pwd -P)
+(cd /tmp && $1 -l "$here/../../../" -t -n Lambda "$here/AbsMain.lm")

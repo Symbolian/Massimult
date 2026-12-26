@@ -1,0 +1,6 @@
+TypeError: ERROR Bug.lm:7:5-7:6
+Bug.x is used before its definition at line 9: that needs a forward declaration `x : type` above the first use, or a mutual block (manual 6.2); the module's own Bug.x shadows the imported BugHelper.x
+
+No compiler state found
+
+{}

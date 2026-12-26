@@ -1,0 +1,9 @@
+module PrimInt
+
+-- A machine 64-bit integer (Num.Int.Int) must survive compilation and read back
+-- unchanged. No arithmetic yet; this pins the representation only.
+
+annotated : Int
+annotated = 42
+
+main = annotated

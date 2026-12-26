@@ -1,0 +1,6 @@
+module Data.Pair
+
+data Pair a b = MkPair a b
+
+fst (MkPair x y) = x
+snd (MkPair x y) = y

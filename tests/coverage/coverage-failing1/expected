@@ -1,0 +1,15 @@
+ .____                  ___.        .___          _____
+ |    |   _____    _____\_ |__    __| _/____     /     \
+ |    |   \__  \  /     \| __ \  / __ |\__  \   /  \ /  \
+ |    |___ / __ \|  Y Y  \ \_\ \/ /_/ | / __ \_/    Y    \
+ |_______ (____  /__|_|  /___  /\____ |(____  /\____|__  /
+         \/    \/      \/    \/      \/     \/         \/
+
+LambdaMachine - Massive Parallel Processing -0.4.0
+
+Program.lm> Program.lm:20:13-25:44
+20 | plusInCase' x y = case (plus x y) of
+21 |               Z => 0
+22 |               S x' => case (S x') of
+Function Suite.CaseTest.plusInCase' is not covering
+Program.lm> Bye for now!

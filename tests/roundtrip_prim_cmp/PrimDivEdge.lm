@@ -1,0 +1,11 @@
+module PrimDivEdge
+
+-- INT64_MIN edges: quot(min,-1) wraps to min (no trap); rem/mod are 0.
+intMin : Int
+intMin = plusInt 9223372036854775807 1
+
+negOne : Int
+negOne = subInt 0 1
+
+main = { quotInt intMin negOne, remInt intMin negOne, modInt intMin negOne
+       , quotInt intMin 2, remInt intMin 2, modInt intMin 2 }

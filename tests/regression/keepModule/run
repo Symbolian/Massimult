@@ -1,0 +1,12 @@
+rm -rf build
+
+# --keepModule: a module loaded beside the program stays whole in the LambdaBase text
+# (without it only what main reaches is written); the hint lines of the source are
+# written with the program, and the text loads and runs again.
+names() { awk '/^  \(func$/ { getline; gsub(/^ +/, ""); print }' "$1" | tr '\n' ' '; echo; }
+$1 -l ../../../ --emitLB build/plain Keep.lm
+names build/plain/Keep.lbs
+$1 -l ../../../ --keepModule Data.Bool --emitLB build/kept Keep.lm
+head -1 build/kept/Keep.lbs
+names build/kept/Keep.lbs
+$1 -l ../../../ -t -n Lambda build/kept/Keep.lbs

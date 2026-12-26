@@ -1,0 +1,10 @@
+module ReadPastEnd
+
+import Data.STArray
+
+using [ | Int]
+
+main : Int
+main = runST (do
+  a <- newSTArray 3 0
+  readSTArray a 3)

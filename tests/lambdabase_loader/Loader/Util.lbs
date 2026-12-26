@@ -1,0 +1,3 @@
+(lambdabase 2
+  (module Loader.Util)
+  (func Loader.Util.twice (lam (f x) (app f (app f x)))))

@@ -1,0 +1,19 @@
+exit 0
+capabilities: hoverProvider, semanticTokensProvider, textDocumentSync; text sync 1
+diagnostics Helper.lm: 
+diagnostics Probe.lm: 
+2: Num.Int.Int -> Num.Int.Int
+3: 18 semantic tokens
+é: Num.Int.Int -> Num.Int.Int
+😀: Num.Int.Int -> Num.Int.Int
+diagnostics Probe.lm: 5:39-5:43
+4: error 3
+diagnostics Probe.lm: 
+5: Num.Int.Int -> Num.Int.Int
+diagnostics Helper.lm: 3:20-3:24
+diagnostics Probe.lm: 2:0-2:13 -> Helper.lm 3:20
+7: error 3
+diagnostics Probe.lm: 
+diagnostics Helper.lm: 
+8: Num.Int.Int -> Num.Int.Int
+6: null

@@ -1,0 +1,67 @@
+module Num.Nat
+
+import Data.Bool
+
+data Nat  = Z | S Nat
+
+isZero : Nat -> Bool
+isZero Z     = True
+isZero (S n) = False
+
+isSucc : Nat -> Bool
+isSucc Z     = False
+isSucc (S n) = True
+
+-- Predecessor function on Nats
+pred : Nat -> Nat
+pred Z = Z
+pred (S n) = n
+
+-- Addition for Nats
+plus : Nat -> Nat -> Nat
+plus Z n = n
+plus (S m) n = S (plus m n)
+
+-- Subtract natural numbers. If the second number is larger than the first, return 0.
+minus : Nat -> Nat -> Nat
+minus Z        Z     = Z
+minus Z        (S v) = Z
+minus (S left) Z     = (S left)
+minus (S left) (S right) = minus left right
+
+-- Multipication for Nats
+mult : Nat -> Nat -> Nat
+mult Z m      = Z
+mult (S p) m  = plus m (mult p m)
+
+-- Exponentiation of natural number
+power : Nat -> Nat -> Nat
+power base Z       = S Z
+power base (S exp) = mult base (power base exp)
+
+eq : Nat -> Nat -> Bool
+eq Z Z         = True
+eq Z (S x)     = False
+eq (S x) Z     = False
+eq (S x) (S y) = eq x y
+
+leq : Nat -> Nat -> Bool
+leq Z Z         = True
+leq Z (S x)     = True
+leq (S x) Z     = False
+leq (S x) (S y) = leq x y
+
+lt : Nat -> Nat -> Bool
+lt Z Z         = False
+lt Z (S x)     = True
+lt (S x) Z     = False
+lt (S x) (S y) = lt x y
+
+gt : Nat -> Nat -> Bool
+gt x y = not (leq x y)
+
+min : Nat -> Nat -> Nat
+min x y = if leq x y then x else y
+
+max : Nat -> Nat -> Nat
+max x y = if leq x y then y else x

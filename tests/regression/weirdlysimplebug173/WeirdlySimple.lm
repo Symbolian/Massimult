@@ -1,0 +1,6 @@
+module Bug.WeirdlySimple
+
+import Data.Bool
+
+main : Bool
+main = True

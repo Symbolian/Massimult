@@ -1,0 +1,23 @@
+module Alg.Fib
+
+import Num.BinNat
+import Num.Nat
+
+fib' : BinNat -> BinNat -> BinNat -> BinNat
+fib' Zero' gp p     = plus gp p
+fib' (Pos' n) gp p  = fib' (pred (Pos' n)) p (plus gp p)
+
+fib : BinNat -> BinNat
+fib Zero' = Zero'
+fib (Pos' U) = (Pos' U)
+fib (Pos' (I n)) = fib' (pred (pred (Pos' (I n)))) Zero' (Pos' U)
+fib (Pos' (O n)) = fib' (pred (pred (Pos' (O n)))) Zero' (Pos' U)
+
+fib'Nat : Nat -> Nat -> Nat -> Nat
+fib'Nat Z gp p       = plus gp p
+fib'Nat (S n) gp p   = fib'Nat n p (plus gp p)
+
+fibNat : Nat -> Nat
+fibNat Z = 0
+fibNat (S Z) = 1
+fibNat (S (S n)) = fib'Nat n 0 1

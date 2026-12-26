@@ -1,0 +1,5 @@
+LambdaMachine> ParseError: Parse errors: PARSING ERROR: Indent farther inside @ L5:15
+Last commited @ L5:15
+Next token: identifier xs @ L6:1-L6:3
+State: MkState {skipIndentCheck = False}
+LetBlock.lm> Bye for now!

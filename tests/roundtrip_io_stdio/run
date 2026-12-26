@@ -1,0 +1,5 @@
+rm -rf build
+rm -f scratch_*.txt
+# stdout, stdin and a file, in the order the program says.
+$1 -l ../../ -t -n Lambda StdioEcho.lm < fixture_stdin.txt
+rm -f scratch_*.txt

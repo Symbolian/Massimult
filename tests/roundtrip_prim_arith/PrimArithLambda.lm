@@ -1,0 +1,9 @@
+module PrimArithLambda
+
+f : Int -> Int
+f x = plusInt x 1
+
+g : Int -> Int -> Int
+g x y = subInt y x
+
+main = plusInt (f 41) (g 5 2)

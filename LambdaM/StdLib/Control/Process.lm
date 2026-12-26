@@ -1,0 +1,43 @@
+module Control.Process
+
+import Control.PrimIO
+import Data.Bool
+import Data.Maybe
+
+-- Processes and typed channels: a process is one World
+-- chain; spawn starts one more from a fresh World and returns at once; a channel
+-- (Chan a, a compiler builtin) is an unbounded FIFO owned by nobody: every holder
+-- of the handle may write and read. writeChan evaluates its message to full
+-- normal form and never blocks; readChan parks until a message is there. The run
+-- ends when no process can make a step; a child parked at the end is dropped;
+-- main parked with nothing running is a deadlock. No fairness: a
+-- process that neither parks nor ends starves the others on one worker. The
+-- engine Matrima runs process programs, on every worker, and a socket wait
+-- parks its process while the others run on.
+--
+--
+
+-- the child's chain from a fresh World; nothing in the parent depends on it
+spawn : IO Unit -> IO Unit
+spawn (MkIO act) = MkIO (\w. MkIORes {} (prim_spawn (\w1. case act w1 of
+                                                           MkIORes _ w2 => w2) w))
+
+newChan : IO (Chan a)
+newChan = MkIO (\w. case prim_chanNew w of
+                      {c, w'} => MkIORes c w')
+
+-- never blocks; the message is evaluated first
+writeChan : Chan a -> a -> IO Unit
+writeChan c x = MkIO (\w. MkIORes {} (prim_chanSend c x w))
+
+-- the oldest message, or a park until one arrives
+readChan : Chan a -> IO a
+readChan c = MkIO (\w. case prim_chanRecv c w of
+                         {x, w'} => MkIORes x w')
+
+-- the oldest message if one is there, else Nothing: never parks
+tryReadChan : Chan a -> IO (Maybe a)
+tryReadChan c = MkIO (\w. case prim_chanTryRecv c w of
+                            {got, x, w'} => if eqInt got 1
+                                              then MkIORes (Just x) w'
+                                              else MkIORes Nothing w')

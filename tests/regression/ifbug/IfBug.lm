@@ -1,0 +1,6 @@
+module Bug.IfBug
+
+import Data.Bool
+
+main : Bool
+main = if True then (if True then True else False) else (if True then True else False)

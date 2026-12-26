@@ -1,0 +1,128 @@
+name: massimult
+
+on:
+  push:
+    branches:
+      - 'master'
+  pull_request:
+    branches:
+      - '*'
+  workflow_dispatch:
+
+env:
+  SCHEME: scheme
+
+jobs:
+
+  build-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          # chezscheme 9.5.4 is in jammy's release pocket, which every mirror carries: take it
+          # from the runner's own mirrors, from archive.ubuntu.com where there is no mirror list.
+          if [ -f /etc/apt/apt-mirrors.txt ]; then jammy=mirror+file:/etc/apt/apt-mirrors.txt; else jammy=http://archive.ubuntu.com/ubuntu; fi
+          echo "deb $jammy jammy universe" | sudo tee -a /etc/apt/sources.list
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y chezscheme=9.5.4+dfsg-4
+          sudo apt install -y libreadline-dev jq
+      - name: Set CACHE_KEY
+        run: |
+          echo "CACHE_KEY=${{hashFiles('pack.toml', '*.ipkg')}}" >> "$GITHUB_ENV"
+          {
+            echo 'CACHE_PATH<<EOF'
+            echo "$HOME/.local/bin"
+            echo "$HOME/.config/pack"
+            echo "$HOME/.local/state/pack"
+            echo "$HOME/.cache/pack"
+            echo 'EOF'
+          } >> "$GITHUB_ENV"
+      - name: Restore pack cache
+        id: pack-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.CACHE_PATH }}
+          key: ${{ env.CACHE_KEY }}
+      - name: Install pack
+        if: steps.pack-cache.outputs.cache-hit != 'true'
+        run: |
+          echo "${{env.SCHEME}}" > input.txt
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/stefan-hoeck/idris2-pack/main/install.bash)" < input.txt
+          rm input.txt
+          pack --no-prompt install-deps lambdamachine.ipkg
+          pack --no-prompt install-deps massimult-lsp.ipkg
+      - name: Save pack cache
+        if: steps.pack-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.CACHE_PATH }}
+          key: ${{ env.CACHE_KEY }}
+      - name: Build the library, the client and the language server
+        run: |
+          pack --no-prompt typecheck massimult.ipkg
+          pack --no-prompt build lambdamachine.ipkg
+          pack --no-prompt build massimult-lsp.ipkg
+      - name: The library's module list against its files
+        run: |
+          (cd src && find . -name '*.idr' | sed 's#^\./##; s#\.idr$##; s#/#.#g' | sort) > files.txt
+          awk '/^modules/ { on = 1; print $3; next } on && /^ *, / { print $2; next } { on = 0 }' massimult.ipkg | sort > modules.txt
+          diff files.txt modules.txt
+          rm files.txt modules.txt
+      - name: Run the tests
+        run: |
+          cd tests
+          pack --no-prompt build tests.ipkg
+          build/exec/runtests $(pwd)/../build/exec/LambdaMachine
+
+  # The unit tests of the Idris backend's passes. Their program is built against the compiler's
+  # own library and needs about 4 GB: on a first try the runner did not get through it, so this
+  # job runs only when the workflow is started by hand, with a limit on its time.
+  idris-backend:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          if [ -f /etc/apt/apt-mirrors.txt ]; then jammy=mirror+file:/etc/apt/apt-mirrors.txt; else jammy=http://archive.ubuntu.com/ubuntu; fi
+          echo "deb $jammy jammy universe" | sudo tee -a /etc/apt/sources.list
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y chezscheme=9.5.4+dfsg-4
+      - name: Install pack
+        run: |
+          echo "${{env.SCHEME}}" > input.txt
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/stefan-hoeck/idris2-pack/main/install.bash)" < input.txt
+          rm input.txt
+          pack --no-prompt install-deps idris_backend/named_ir_dump/named-ir-dump-tests.ipkg
+      - name: Run the unit tests
+        run: |
+          cd idris_backend/named_ir_dump
+          pack --no-prompt run named-ir-dump-tests.ipkg
+
+  documents:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install typst
+        run: |
+          sudo apt-get install -y fonts-dejavu
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz \
+            | tar -xJ --strip-components=1 -C "$HOME/.local/bin" typst-x86_64-unknown-linux-musl/typst
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Build the documents
+        run: sh docs/build.sh
+      - name: Keep the documents
+        uses: actions/upload-artifact@v4
+        with:
+          name: documents
+          path: build/docs/*.pdf

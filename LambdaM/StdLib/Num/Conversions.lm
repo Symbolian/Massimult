@@ -1,0 +1,191 @@
+module Num.Conversions
+
+import Num.Nat
+import Num.BinNat
+import Num.BinPos
+import Num.BinInt
+import Num.BinRat
+import Data.Maybe
+import Data.Bool
+
+
+binPosToNat : BinPos -> Nat
+binPosToNat (O x) = mult (binPosToNat x) 2
+binPosToNat (I x) = plus 1 (mult (binPosToNat x) 2)
+binPosToNat U = 1
+
+
+binPosToBinNat : BinPos -> BinNat
+binPosToBinNat (O x) = mult (binPosToBinNat x) 2
+binPosToBinNat (I x) = plus 1 (mult (binPosToBinNat x) 2)
+binPosToBinNat U = 1
+
+
+binNatToNat : BinNat -> Nat
+binNatToNat Zero' = 0
+binNatToNat (Pos' x) = binPosToNat x
+
+
+natToBinNat : Nat -> BinNat
+natToBinNat Z = 0
+natToBinNat (S x) = plus 1 (natToBinNat x)
+
+binNatToMaybeBinPos : BinNat -> Maybe BinPos
+binNatToMaybeBinPos Zero' = Nothing
+binNatToMaybeBinPos (Pos' x) = Just x
+
+-- 'plus' for a BinPos inside a Maybe, 'Nothing' acts as a '0'
+plusMaybeBinPos : Maybe BinPos -> Maybe BinPos -> Maybe BinPos
+plusMaybeBinPos Nothing Nothing = Nothing
+plusMaybeBinPos Nothing (Just y) = Just y
+plusMaybeBinPos (Just x) Nothing = Just x
+plusMaybeBinPos (Just x) (Just y) = Just (plus x y)
+
+
+natToMaybeBinPos : Nat -> Maybe BinPos
+natToMaybeBinPos Z = Nothing
+natToMaybeBinPos (S x) = plusMaybeBinPos (Just 1) (natToMaybeBinPos x)
+
+binPosToBinInt : BinPos -> BinInt
+binPosToBinInt x = Pos x
+
+
+binNatToBinInt : BinNat -> BinInt
+binNatToBinInt Zero' = 0
+binNatToBinInt (Pos' x) = Pos x
+
+natToBinInt : Nat -> BinInt
+natToBinInt x = binNatToBinInt (natToBinNat x)
+
+natToBinRat : Nat -> BinRat
+natToBinRat n = Q (natToBinInt n) 1
+
+binPosToBinRat : BinPos -> BinRat
+binPosToBinRat n = Q (binPosToBinInt n) 1
+
+binNatToBinRat : BinNat -> BinRat
+binNatToBinRat n = Q (binNatToBinInt n) 1
+
+binIntToBinRat : BinInt -> BinRat
+binIntToBinRat n = Q n 1
+
+-- ── BinInt downward ───────────────────────────────────────────────────────────
+
+-- Clamping (negatives become zero); the exact variant returns Nothing instead.
+binIntToBinNat : BinInt -> BinNat
+binIntToBinNat n = positivePart n
+
+binIntToMaybeBinNat : BinInt -> Maybe BinNat
+binIntToMaybeBinNat Zero = Just Zero'
+binIntToMaybeBinNat (Pos n) = Just (Pos' n)
+binIntToMaybeBinNat (Neg n) = Nothing
+
+-- ── Machine Int bridge ────────────────────────────────────────────────────────
+-- Int is the wrapping 64-bit machine integer; conversions INTO Int wrap past
+-- 2^63 (documented, matching the machine semantics).
+
+-- Positive n only (callers guard).
+intToBinPos : Int -> BinPos
+intToBinPos n =
+  if eqInt n 1 then U
+  else if eqInt (remInt n 2) 0
+    then O (intToBinPos (quotInt n 2))
+    else I (intToBinPos (quotInt n 2))
+
+intToBinNat : Int -> BinNat
+intToBinNat n = if leInt n 0 then Zero' else Pos' (intToBinPos n)
+
+intToBinInt : Int -> BinInt
+intToBinInt n =
+  if eqInt n 0 then Zero
+  else if gtInt n 0 then Pos (intToBinPos n)
+  -- minBound has no positive negation (subInt 0 n wraps to n); it is even,
+  -- so halve exactly and double back.
+  else if eqInt (subInt 0 n) n then Num.BinInt.double (intToBinInt (quotInt n 2))
+  else Neg (intToBinPos (subInt 0 n))
+
+binPosToInt : BinPos -> Int
+binPosToInt (O x) = mulInt 2 (binPosToInt x)
+binPosToInt (I x) = plusInt 1 (mulInt 2 (binPosToInt x))
+binPosToInt U = 1
+
+binNatToInt : BinNat -> Int
+binNatToInt Zero' = 0
+binNatToInt (Pos' x) = binPosToInt x
+
+binIntToInt : BinInt -> Int
+binIntToInt Zero = 0
+binIntToInt (Pos x) = binPosToInt x
+binIntToInt (Neg x) = subInt 0 (binPosToInt x)
+
+natToInt : Nat -> Int
+natToInt Z = 0
+natToInt (S x) = plusInt 1 (natToInt x)
+
+-- ── Machine Double bridge ─────────────────────────────────────────────────────
+-- Horner over the bits: exact up to 2^53, correctly-rounded drift above; total.
+
+binPosToDouble : BinPos -> Double
+binPosToDouble (O x) = mulDouble 2.0 (binPosToDouble x)
+binPosToDouble (I x) = plusDouble 1.0 (mulDouble 2.0 (binPosToDouble x))
+binPosToDouble U = 1.0
+
+binNatToDouble : BinNat -> Double
+binNatToDouble Zero' = 0.0
+binNatToDouble (Pos' x) = binPosToDouble x
+
+binIntToDouble : BinInt -> Double
+binIntToDouble Zero = 0.0
+binIntToDouble (Pos x) = binPosToDouble x
+binIntToDouble (Neg x) = subDouble 0.0 (binPosToDouble x)
+
+natToDouble : Nat -> Double
+natToDouble Z = 0.0
+natToDouble (S x) = plusDouble 1.0 (natToDouble x)
+
+binRatToDouble : BinRat -> Double
+binRatToDouble (Q n d) = divDouble (binIntToDouble n) (binPosToDouble d)
+
+-- Truncating; Nothing for NaN, infinities, and |d| >= 2^63 (the guards keep
+-- doubleToInt's error path unreachable).
+doubleToMaybeBinInt : Double -> Maybe BinInt
+doubleToMaybeBinInt d =
+  if neDouble d d then Nothing
+  else if geDouble d 9223372036854775808.0 then Nothing
+  else if ltDouble d (subDouble 0.0 9223372036854775808.0) then Nothing
+  else Just (intToBinInt (doubleToInt d))
+
+-- ── Exact Double -> BinRat ────────────────────────────────────────────────────
+-- Every finite double is m * 2^e exactly. Halve |d| below 2^63 (exact for
+-- doubles), then double until integral; both loops preserve the value.
+
+pow2Pos : Int -> BinPos
+pow2Pos k = if leInt k 0 then U else O (pow2Pos (subInt k 1))
+
+shiftLBinInt : Int -> BinInt -> BinInt
+shiftLBinInt k n = if leInt k 0 then n else shiftLBinInt (subInt k 1) (Num.BinInt.double n)
+
+isIntegralDouble : Double -> Bool
+isIntegralDouble d = eqDouble (intToDouble (doubleToInt d)) d
+
+doubleToBinRatScale : Double -> Int -> Int -> BinRat
+doubleToBinRatScale d h k =
+  if isIntegralDouble d
+    then if gtInt h 0
+           then Q (shiftLBinInt h (intToBinInt (doubleToInt d))) U
+           else Q (intToBinInt (doubleToInt d)) (pow2Pos k)
+    else doubleToBinRatScale (mulDouble d 2.0) h (plusInt k 1)
+
+doubleToBinRatHalve : Double -> Int -> BinRat
+doubleToBinRatHalve d h =
+  if or (geDouble d 9223372036854775808.0)
+        (leDouble d (subDouble 0.0 9223372036854775808.0))
+    then doubleToBinRatHalve (divDouble d 2.0) (plusInt h 1)
+    else doubleToBinRatScale d h 0
+
+-- Exact rational value; Nothing for NaN and the infinities.
+doubleToMaybeBinRat : Double -> Maybe BinRat
+doubleToMaybeBinRat d =
+  if neDouble d d then Nothing
+  else if and (eqDouble d (plusDouble d d)) (neDouble d 0.0) then Nothing
+  else Just (doubleToBinRatHalve d 0)

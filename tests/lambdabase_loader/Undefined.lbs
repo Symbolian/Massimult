@@ -1,0 +1,6 @@
+(lambdabase 2
+  (module Loader.Undefined)
+  (import Loader.Util)
+  (main Loader.Undefined.main)
+  (func Loader.Undefined.main
+    (app (call Loader.Util.thrice) (int 1))))

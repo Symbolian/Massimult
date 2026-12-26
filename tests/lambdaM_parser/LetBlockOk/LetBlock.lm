@@ -1,0 +1,33 @@
+module Test
+
+import Data.List
+import Num.Nat
+
+using [ | Nat]
+
+function0 x =
+  let xs = [] in x
+
+function1 x = let
+    xs = []
+    y = x
+ in concat y xs
+
+function2 =
+  let xs = [0]
+      ys = [1]
+  in concat xs ys
+
+function3 = case 0 of
+  Z => 0
+  S x => let
+    x = x
+    y = Z in plus x y
+
+function4 = case 0 of
+  Z => 0
+  S x => let
+      x = x
+      y = Z
+    in
+      plus x y

@@ -1,0 +1,17 @@
+module PrimBits
+
+-- The bit operations on the 64-bit pattern; shift counts clamp into [0, 64].
+-- No negative literals exist -- negate via subInt.
+m1 : Int
+m1 = subInt 0 1
+
+m8 : Int
+m8 = subInt 0 8
+
+m9 : Int
+m9 = subInt 0 9
+
+main = { andInt 12 10, orInt 12 10, xorInt 12 10, xorInt 5 m1, andInt m1 1234
+       , shiftLInt 1 62, shiftLInt 1 63, shiftLInt 1 64, shiftLInt 1 100, shiftLInt 3 m1
+       , shiftRInt m8 1, shiftRInt m9 2, shiftRInt m1 64, shiftRInt 8 64, shiftRInt 1024 3
+       , ushiftRInt m1 1, ushiftRInt m1 63, ushiftRInt m1 64, ushiftRInt m8 0, ushiftRInt 1024 3 }

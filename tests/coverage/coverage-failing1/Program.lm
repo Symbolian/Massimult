@@ -1,0 +1,35 @@
+module Suite.CaseTest
+
+import Num.Nat
+
+plusCase : Nat -> Nat -> Nat
+plusCase x y =  case x of
+              Z => case y of
+                   Z => 0
+                   S y' => S y'
+              S x => case y of
+                   Z => S x
+                   S y' => S (plusCase (S x) y')
+
+plusInCase : Nat -> Nat -> Nat
+plusInCase x y = case (plus x y) of
+              Z => 0
+              S x => S x
+
+plusInCase' : Nat -> Nat -> Nat
+plusInCase' x y = case (plus x y) of
+              Z => 0
+              S x' => case (S x') of
+                      Z => S x'
+                      S x'' => case (S x'') of
+                            S x''' => S x''
+                         --   Z => 0
+
+
+constructorPattern : Nat -> Nat
+constructorPattern x  = case (S x) of
+                  Z => 0
+                  S _ => 1
+
+main : Nat
+main = plusCase (plus (plusInCase 2 3) (constructorPattern 1)) 1

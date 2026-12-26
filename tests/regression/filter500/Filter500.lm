@@ -1,0 +1,8 @@
+module Filter500
+
+import Num.Nat
+import Data.List
+
+
+
+main = filter (Num.Nat.lt 8) (repeat 500 10)

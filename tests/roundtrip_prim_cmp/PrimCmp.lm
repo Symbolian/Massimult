@@ -1,0 +1,12 @@
+module PrimCmp
+
+import Data.Bool
+
+-- Signedness tripwires: an accidental unsigned int64 compare inverts these.
+intMin : Int
+intMin = plusInt 9223372036854775807 1
+
+main = { eqInt 3 3, eqInt 3 4, neInt 3 4, neInt 3 3
+       , ltInt 3 4, ltInt 4 3, leInt 3 3, leInt 4 3
+       , gtInt 4 3, gtInt 3 4, geInt 3 3, geInt 3 4
+       , ltInt intMin 9223372036854775807, gtInt 0 intMin }

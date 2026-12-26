@@ -1,0 +1,78 @@
+module Control.ST
+
+import Data.Bool
+import Data.List
+
+-- The ST monad: a region of in-place mutation over STArrays
+-- (Data.STArray) and STRefs (Data.STRef) that hands back a pure value. The token
+-- STWorld s is a compiler builtin and a type of its own, so no IO primitive can
+-- consume it; prim_stWorld (the mint) and prim_stClose (the close, which frees the
+-- region's stores) are this module's own. runST is typed by the compiler's rule:
+-- the region may not escape into the result or into a binder outside it. The
+-- engine Matrima runs ST programs, independent regions side by
+-- side on the workers.
+
+data STRes s a = MkSTRes a (STWorld s)
+
+data ST s a = MkST (STWorld s -> STRes s a)
+
+pure : a -> ST s a
+pure x = MkST (\w. MkSTRes x w)
+
+bind : ST s a -> (a -> ST s b) -> ST s b
+bind (MkST act) f = MkST (\w. case act w of
+                              MkSTRes x w' => case f x of
+                                MkST act' => act' w')
+
+seq : ST s a -> ST s b -> ST s b
+seq (MkST act) (MkST act') = MkST (\w. case act w of
+                                     MkSTRes _ w' => act' w')
+
+ap : ST s (a -> b) -> ST s a -> ST s b
+ap (MkST actF) (MkST actX) = MkST (\w. case actF w of
+                                     MkSTRes f w1 => case actX w1 of
+                                       MkSTRes x w2 => MkSTRes (f x) w2)
+
+-- the region: minted here, closed here (its stores freed), the value out
+runST : ST s a -> a
+runST (MkST act) = case act prim_stWorld of
+                     MkSTRes x w => prim_stClose w x
+
+-- the region's array, frozen at the close: typed by runST's rule with the element type as
+-- the result, so the array itself never leaves its region
+runSTArray : ST s (STArray s a) -> Array a
+runSTArray (MkST act) = case act prim_stWorld of
+                          MkSTRes a w => case prim_stArrayFreeze a w of
+                                           {t, w'} => prim_stClose w' t
+
+-- ── Loops: the token threaded by hand, one monad step per call ───────────────
+
+forRangeFrom : Int -> Int -> (Int -> ST s Unit) -> STWorld s -> STWorld s
+forRangeFrom i hi f w =
+  if geInt i hi
+    then w
+    else case f i of
+           MkST act => case act w of
+                         MkSTRes _ w' => forRangeFrom (plusInt i 1) hi f w'
+
+-- f lo, f (lo + 1), ..., f (hi - 1)
+forRangeST_ : Int -> Int -> (Int -> ST s Unit) -> ST s Unit
+forRangeST_ lo hi f = MkST (\w. MkSTRes {} (forRangeFrom lo hi f w))
+
+forListFrom : [a] -> (a -> ST s Unit) -> STWorld s -> STWorld s
+forListFrom [] f w = w
+forListFrom [x | xs] f w = case f x of
+  MkST act => case act w of
+    MkSTRes _ w' => forListFrom xs f w'
+
+forListST_ : [a] -> (a -> ST s Unit) -> ST s Unit
+forListST_ xs f = MkST (\w. MkSTRes {} (forListFrom xs f w))
+
+foldListFrom : (b -> a -> ST s b) -> b -> [a] -> STWorld s -> STRes s b
+foldListFrom f acc [] w = MkSTRes acc w
+foldListFrom f acc [x | xs] w = case f acc x of
+  MkST act => case act w of
+    MkSTRes acc' w' => foldListFrom f acc' xs w'
+
+foldListST : (b -> a -> ST s b) -> b -> [a] -> ST s b
+foldListST f z xs = MkST (\w. foldListFrom f z xs w)

@@ -1,0 +1,4 @@
+(lambdabase 2
+  (module Loader.HasMain)
+  (main Loader.HasMain.main)
+  (func Loader.HasMain.main (int 7)))

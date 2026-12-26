@@ -1,0 +1,22 @@
+rm -rf build
+# The LambdaBase loader: a format 2 entry file whose imports are found beside it
+# (Loader/Util.lbs) and under the library root given with -l
+# (root/LambdaB/StdLib/Lib/Nat.lbs).
+$1 -l root -t -n Lambda Main.lbs
+# Double literals: the sign of -0.0 and -0.5.
+$1 -l root -t -n Lambda Doubles.lbs
+# The loader's errors: a module not on the search path, an import cycle, a function
+# defined in two modules, an imported module that declares a main, a call to an
+# undefined function (with its file and line), an entry file without (main NAME).
+for f in Missing Cycle Dup MainInImport Undefined NoMain; do
+  $1 -l root -t -n Lambda $f.lbs
+  echo "exit $?"
+done
+# The REPL: :l on a .lbs file and :e.
+printf ':l Main.lbs\n:e\n:q\n' | $1 -l root -t -n Lambda | grep -v 'Time\|millisec\|per sec'
+# --emitLB: a LambdaM program written as a format 2 module after Steps 1 to 6b; the
+# file loads again and gives the same value (without Step 18: unary numerals as
+# constructors).
+$1 -l ../../ -t -n Lambda --emitLB build/emit ../roundtrip_fib/Fibonacci.lm
+head -3 build/emit/FibonacciBin.lbs
+$1 -l ../../ -t -n Lambda build/emit/FibonacciBin.lbs

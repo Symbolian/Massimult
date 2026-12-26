@@ -1,0 +1,6 @@
+
+{11, 2, 12, Q 1 2, Q -3
+  2, True, True, False, LT, EQ, GT, -4, -3, 3, Nothing, Just (Q 4
+  6), 12345, -987, 9223372036854775807, -9223372036854775808, 0, Nothing, 7, Q 3
+  1, 200.0, Just 2, Nothing, Just (Q 3 8), Just (Q 100000000000000000000
+  1), Nothing, True, True}

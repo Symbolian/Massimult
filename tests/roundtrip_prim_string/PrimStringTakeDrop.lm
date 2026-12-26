@@ -1,0 +1,5 @@
+module PrimStringTakeDrop
+
+main = { strTake 0 "abc", strTake 2 "abc", strTake 5 "abc", strTake (subInt 0 1) "abc"
+       , strDrop 0 "abc", strDrop 2 "abc", strDrop 5 "abc", strDrop (subInt 0 1) "abc"
+       , strTake 2 "héllo", strDrop 1 "héllo", strDrop 1 "" }

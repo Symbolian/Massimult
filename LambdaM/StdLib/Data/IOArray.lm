@@ -1,0 +1,159 @@
+module Data.IOArray
+
+import Control.PrimIO
+import Data.Array
+import Data.Bool
+import Data.List
+
+-- IOArray is a compiler builtin (Internal.IOArray): a mutable array in IO whose
+-- identity survives every write. The functions of the first
+-- section are one primitive each; the rest thread the World by hand across their loop, so
+-- a pass over a million slots pays the monad once. A write evaluates the value to
+-- full normal form before it is stored; indices are 0-based Ints, out of range is
+-- an error; a store lives until freeArray or the end of the run.
+-- Engine Matrima runs IOArray programs; every other one
+-- refuses them before the run.
+
+-- ── Primitives ────────────────────────────────────────────────────────────────
+
+-- n copies of x
+newArray : Int -> a -> IO (IOArray a)
+newArray n x = MkIO (\w. case prim_ioArrayNew n x w of
+                           {a, w'} => MkIORes a w')
+
+readArray : IOArray a -> Int -> IO a
+readArray a i = MkIO (\w. case prim_ioArrayRead a i w of
+                            {x, w'} => MkIORes x w')
+
+writeArray : IOArray a -> Int -> a -> IO Unit
+writeArray a i x = MkIO (\w. MkIORes {} (prim_ioArrayWrite a i x w))
+
+-- pure: the length is in the handle, and answers for a freed array too
+numElements : IOArray a -> Int
+numElements a = ioArrayLength a
+
+-- a snapshot copy (at most 65534 elements, the width of a tuple)
+freeze : IOArray a -> IO (Array a)
+freeze a = MkIO (\w. case prim_ioArrayFreeze a w of
+                       {t, w'} => MkIORes t w')
+
+-- a copy; the Array is untouched
+thaw : Array a -> IO (IOArray a)
+thaw t = MkIO (\w. case prim_ioArrayThaw t w of
+                     {a, w'} => MkIORes a w')
+
+-- dst dstStart src srcStart len; overlapping ranges and dst == src allowed
+copyArray : IOArray a -> Int -> IOArray a -> Int -> Int -> IO Unit
+copyArray dst ds src ss len = MkIO (\w. MkIORes {} (prim_ioArrayCopy dst ds src ss len w))
+
+-- the old value out, the new one in, one store operation: a compound taken out
+-- is unique again, so an in-place tupleSet on it copies nothing
+exchangeArray : IOArray a -> Int -> a -> IO a
+exchangeArray a i x = MkIO (\w. case prim_ioArrayExchange a i x w of
+                                  {old, w'} => MkIORes old w')
+
+-- a snapshot copy of the slots [start, start + len) (at most 65534)
+freezeRange : IOArray a -> Int -> Int -> IO (Array a)
+freezeRange a start len = MkIO (\w. case prim_ioArrayFreezeRange a start len w of
+                                      {t, w'} => MkIORes t w')
+
+-- a copy of the elements [start, start + len) of the Array; the Array is untouched
+thawRange : Array a -> Int -> Int -> IO (IOArray a)
+thawRange t start len = MkIO (\w. case prim_ioArrayThawRange t start len w of
+                                    {a, w'} => MkIORes a w')
+
+-- every later use of the handle is an error
+freeArray : IOArray a -> IO Unit
+freeArray a = MkIO (\w. MkIORes {} (prim_ioArrayFree a w))
+
+-- ── Library ───────────────────────────────────────────────────────────────────
+
+lenInt : Int -> [a] -> Int
+lenInt n [] = n
+lenInt n [_ | xs] = lenInt (plusInt n 1) xs
+
+writeListFrom : IOArray a -> Int -> [a] -> World -> World
+writeListFrom a i [] w = w
+writeListFrom a i [x | xs] w = writeListFrom a (plusInt i 1) xs (prim_ioArrayWrite a i x w)
+
+-- new of the length with the head, then one write per remaining element
+newListArray : [a] -> IO (IOArray a)
+newListArray [] = MkIO (\w. case prim_ioArrayThaw #[] w of
+                              {a, w'} => MkIORes a w')
+newListArray [x | xs] = MkIO (\w. case prim_ioArrayNew (lenInt 1 xs) x w of
+                                    {a, w'} => MkIORes a (writeListFrom a 1 xs w'))
+
+generateFrom : IOArray a -> Int -> Int -> (Int -> IO a) -> World -> World
+generateFrom a i n f w =
+  if geInt i n
+    then w
+    else case f i of
+           MkIO act => case act w of
+                         MkIORes x w' => generateFrom a (plusInt i 1) n f (prim_ioArrayWrite a i x w')
+
+-- the element i is the result of f i, run in index order
+generateArray : Int -> (Int -> IO a) -> IO (IOArray a)
+generateArray n f =
+  MkIO (\w. if leInt n 0
+              then (case prim_ioArrayThaw #[] w of
+                      {a, w'} => MkIORes a w')
+              else case f 0 of
+                     MkIO act => case act w of
+                                   MkIORes x w1 => case prim_ioArrayNew n x w1 of
+                                                     {a, w2} => MkIORes a (generateFrom a 1 n f w2))
+
+-- read from the last slot down, so the list comes out in order
+getElemsFrom : IOArray a -> Int -> [a] -> World -> IORes [a]
+getElemsFrom a i acc w =
+  if ltInt i 0
+    then MkIORes acc w
+    else case prim_ioArrayRead a i w of
+           {x, w'} => getElemsFrom a (subInt i 1) [x | acc] w'
+
+-- by reads: any size
+getElems : IOArray a -> IO [a]
+getElems a = MkIO (\w. getElemsFrom a (subInt (ioArrayLength a) 1) [] w)
+
+-- strict: the new value is evaluated before it is stored, as every write is
+modifyArray : IOArray a -> Int -> (a -> a) -> IO Unit
+modifyArray a i f = MkIO (\w. case prim_ioArrayRead a i w of
+                                {x, w'} => MkIORes {} (prim_ioArrayWrite a i (f x) w'))
+
+swapArray : IOArray a -> Int -> Int -> IO Unit
+swapArray a i j = MkIO (\w. case prim_ioArrayRead a i w of
+                              {x, w1} => case prim_ioArrayRead a j w1 of
+                                           {y, w2} => MkIORes {} (prim_ioArrayWrite a j x (prim_ioArrayWrite a i y w2)))
+
+fillFrom : IOArray a -> Int -> Int -> a -> World -> World
+fillFrom a i n x w =
+  if geInt i n
+    then w
+    else fillFrom a (plusInt i 1) n x (prim_ioArrayWrite a i x w)
+
+fillArray : IOArray a -> a -> IO Unit
+fillArray a x = MkIO (\w. MkIORes {} (fillFrom a 0 (ioArrayLength a) x w))
+
+forRangeFrom : Int -> Int -> (Int -> IO Unit) -> World -> World
+forRangeFrom i hi f w =
+  if geInt i hi
+    then w
+    else case f i of
+           MkIO act => case act w of
+                         MkIORes _ w' => forRangeFrom (plusInt i 1) hi f w'
+
+-- f lo, f (lo + 1), ..., f (hi - 1)
+forRange_ : Int -> Int -> (Int -> IO Unit) -> IO Unit
+forRange_ lo hi f = MkIO (\w. MkIORes {} (forRangeFrom lo hi f w))
+
+foldFrom : (b -> a -> IO b) -> b -> IOArray a -> Int -> Int -> World -> IORes b
+foldFrom f acc a i n w =
+  if geInt i n
+    then MkIORes acc w
+    else case prim_ioArrayRead a i w of
+           {x, w1} => case f acc x of
+                        MkIO act => case act w1 of
+                                      MkIORes acc' w2 => foldFrom f acc' a (plusInt i 1) n w2
+
+-- a left fold over the elements in index order, with an effect per element
+foldArrayM : (b -> a -> IO b) -> b -> IOArray a -> IO b
+foldArrayM f z a = MkIO (\w. foldFrom f z a 0 (ioArrayLength a) w)

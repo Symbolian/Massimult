@@ -1,0 +1,12 @@
+module Spawn1
+
+import Control.PrimIO
+import Control.Process
+
+using [ | Int]
+
+main : IO Int
+main = do
+  c <- newChan
+  spawn (writeChan c 1)
+  readChan c

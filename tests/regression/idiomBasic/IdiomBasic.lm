@@ -1,0 +1,13 @@
+module IdiomBasic
+
+import Num.Nat
+import Data.Maybe
+
+-- [| plus a b |] desugars to ap (ap (pure plus) a) b
+addMaybes : Maybe Nat -> Maybe Nat -> Maybe Nat
+addMaybes a b = [| plus a b |]
+
+main = { addMaybes (Just 1) (Just 2)
+       , addMaybes Nothing (Just 0)
+       , addMaybes (Just 0) Nothing
+       }

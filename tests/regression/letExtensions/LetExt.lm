@@ -1,0 +1,40 @@
+module LetExt
+
+import Num.BinNat
+import Num.Conversions
+import Data.Maybe
+
+n : Nat -> BinNat
+n = natToBinNat
+
+-- Extension 1a: full pattern (constructor) inside tuple destructuring
+ext1a : BinNat
+ext1a =
+  let {(Just x), y} = {Just (n 42), n 7}
+  in x
+
+-- Extension 1b: nested tuple inside tuple destructuring
+ext1b : BinNat
+ext1b =
+  let {{a, b}, c} = {{n 10, n 20}, n 30}
+  in b
+
+-- Extension 2: multi-clause local function
+ext2 : BinNat
+ext2 =
+  let f Nothing  = n 0
+      f (Just x) = x
+  in f (Just (n 99))
+
+-- Extension 3: where clause
+ext3 : BinNat
+ext3 = double (n 5)
+  where double x = Num.BinNat.plus x x
+
+-- Extension 4: constructor pattern let (partial; crashes on mismatch)
+ext4a : BinNat
+ext4a =
+  let Just x = Just (n 77)
+  in x
+
+main = {ext1a, ext1b, ext2, ext3, ext4a}

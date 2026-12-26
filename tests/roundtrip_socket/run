@@ -1,0 +1,4 @@
+rm -rf build
+$1 -l ../../ -t -n Lambda SockEcho.lm
+$1 -l ../../ -t -n Lambda SockRecvAll.lm
+$1 -l ../../ -t -n Lambda SockNoClose.lm

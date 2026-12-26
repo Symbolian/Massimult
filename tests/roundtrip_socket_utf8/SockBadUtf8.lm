@@ -1,0 +1,18 @@
+module SockBadUtf8
+
+import Control.PrimIO
+import Control.Socket
+import Data.Maybe
+
+-- A peer can send arbitrary bytes, so every received run is validated before
+-- it becomes a String: bytes that are not well-formed UTF-8 are an error.
+-- The port is read from the file the peer published, so no fixed port is needed.
+main : IO Int
+main = do
+  f <- openFileIn "scratch_port.txt"
+  m <- readLine f
+  closeFile f
+  c <- connect "127.0.0.1" (strToInt (fromMaybe "0" m))
+  s <- recvAll c
+  close c
+  pure (strLength s)

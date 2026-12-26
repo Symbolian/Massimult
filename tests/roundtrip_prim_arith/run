@@ -1,0 +1,9 @@
+rm -rf build
+$1 -l ../../ -t -n Lambda PrimArith.lm
+$1 -l ../../ -t -n Lambda PrimArithNeg.lm
+$1 -l ../../ -t -n Lambda PrimArithOverflow.lm
+$1 -l ../../ -t -n Lambda PrimArithLambda.lm
+$1 -l ../../ -t -n Lambda PrimArithStrict.lm
+$1 -l ../../ -t -n Lambda PrimArithLoop.lm
+$1 -l ../../ -t -n Lambda PrimArithShare.lm
+$1 -l ../../ -t -n Lambda PrimArithPar.lm

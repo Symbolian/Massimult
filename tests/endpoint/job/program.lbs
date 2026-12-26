@@ -1,0 +1,94 @@
+(lambdabase 2
+  (module Sum)
+  (main Sum.main)
+  (func
+    Num.Nat.plus
+    (app
+      (y 3)
+      (lam
+        (Num.Nat.plus __x __y)
+        (case
+          __x
+          (alt
+            Num.Nat.S
+            _to_lam_basex
+            (inj Num.Nat.S 0 (tuple (app Num.Nat.plus (app (sel 1) _to_lam_basex) __y))))
+          (alt Num.Nat.Z _to_lam_basey __y)))))
+  (func
+    Sum.total
+    (app
+      (y 2)
+      (lam
+        (Sum.total __x)
+        (case
+          __x
+          (alt
+            Data.List.Cons
+            _to_lam_basez
+            (app
+              (call Num.Nat.plus)
+              (app (sel 1) _to_lam_basez)
+              (app Sum.total (app (sel 2) _to_lam_basez))))
+          (alt Data.List.Nil _to_lam_baseu (inj Num.Nat.Z 1 (tuple)))))))
+  (func
+    Sum.main
+    (tuple
+      (app
+        (call Sum.total)
+        (inj
+          Data.List.Cons
+          0
+          (tuple
+            (inj Num.Nat.S 0 (tuple (inj Num.Nat.Z 1 (tuple))))
+            (inj
+              Data.List.Cons
+              0
+              (tuple
+                (inj Num.Nat.S 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.Z 1 (tuple))))))
+                (inj
+                  Data.List.Cons
+                  0
+                  (tuple
+                    (inj
+                      Num.Nat.S
+                      0
+                      (tuple
+                        (inj
+                          Num.Nat.S
+                          0
+                          (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.Z 1 (tuple))))))))
+                    (inj Data.List.Nil 1 (tuple)))))))))
+      (inj
+        Data.List.Cons
+        0
+        (tuple
+          (inj
+            Num.Nat.S
+            0
+            (tuple
+              (inj
+                Num.Nat.S
+                0
+                (tuple
+                  (inj Num.Nat.S 0 (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.Z 1 (tuple))))))))))
+          (inj
+            Data.List.Cons
+            0
+            (tuple
+              (inj
+                Num.Nat.S
+                0
+                (tuple
+                  (inj
+                    Num.Nat.S
+                    0
+                    (tuple
+                      (inj
+                        Num.Nat.S
+                        0
+                        (tuple
+                          (inj
+                            Num.Nat.S
+                            0
+                            (tuple (inj Num.Nat.S 0 (tuple (inj Num.Nat.Z 1 (tuple))))))))))))
+              (inj Data.List.Nil 1 (tuple)))))))))

@@ -1,0 +1,5 @@
+(lambdabase 2
+  (module Loader.Missing)
+  (import Loader.Nowhere)
+  (main Loader.Missing.main)
+  (func Loader.Missing.main (int 1)))

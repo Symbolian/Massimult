@@ -1,0 +1,6 @@
+module Other
+
+import Num.BinNat
+
+main : BinNat
+main = 2

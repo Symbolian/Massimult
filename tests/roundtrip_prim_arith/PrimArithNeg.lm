@@ -1,0 +1,3 @@
+module PrimArithNeg
+
+main = subInt 3 5

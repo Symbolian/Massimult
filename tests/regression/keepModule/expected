@@ -1,0 +1,7 @@
+emitLB: wrote build/plain/Keep.lbs
+Num.Nat.plus Keep.main 
+emitLB: wrote build/kept/Keep.lbs
+; %autopar a line for where the program runs
+Data.Bool.and Data.Bool.or Data.Bool.not Num.Nat.plus Keep.main 
+
+S (S (S Z))

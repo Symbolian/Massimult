@@ -1,0 +1,17 @@
+module DoBasic
+
+import Num.Nat
+import Data.Maybe
+
+-- bind, let, expression statement, pure
+compute : Maybe Nat -> Maybe Nat -> Maybe Nat
+compute a b = do
+  x <- a
+  let y = plus x x
+  b
+  pure y
+
+main = { compute (Just 2) (Just 0)
+       , compute Nothing (Just 0)
+       , compute (Just 1) Nothing
+       }

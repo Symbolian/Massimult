@@ -1,0 +1,14 @@
+module Bug.CrashBug
+
+import Data.List
+import Num.Nat
+
+val : Nat
+val = 1
+
+testList : [Nat]
+testList = [1, 2]
+
+main = {case (tail testList) of
+          Nothing => Nothing
+          Just t => head t, val}

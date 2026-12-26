@@ -1,0 +1,11 @@
+module PrimDoublePar
+
+import Num.Nat
+import Data.Bool
+
+slowDouble : Nat -> Double
+slowDouble Z = 0.5
+slowDouble (S n) = plusDouble (slowDouble n) 0.5
+
+-- Double results of two compound operands, forced by a strict double op.
+main = plusDouble (slowDouble 2000) (slowDouble 3000)

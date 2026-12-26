@@ -1,0 +1,144 @@
+module Data.SortedMap
+
+import Prelude
+import Data.Bool
+import Data.Maybe
+import Data.Ordering
+import Data.InternalAVL
+
+
+-- Carries its own comparison so every operation is self-contained.
+data SortedMap k v = SortedDMap (k -> k -> Ordering) (Tree k v)
+
+
+-- ── Public API ────────────────────────────────────────────────────────────────
+
+empty : (k -> k -> Ordering) -> SortedMap k v
+empty cmp = SortedDMap cmp Leaf
+
+singleton : (k -> k -> Ordering) -> k -> v -> SortedMap k v
+singleton cmp k v = SortedDMap cmp (mkNode Leaf k v Leaf)
+
+insert : k -> v -> SortedMap k v -> SortedMap k v
+insert k v (SortedDMap cmp t) = SortedDMap cmp (insertTree cmp k v t)
+
+delete : k -> SortedMap k v -> SortedMap k v
+delete k (SortedDMap cmp t) = SortedDMap cmp (deleteTree cmp k t)
+
+lookup : k -> SortedMap k v -> Maybe v
+lookup k (SortedDMap cmp t) = lookupTree cmp k t
+
+contains : k -> SortedMap k v -> Bool
+contains k m =
+  case lookup k m of
+    Nothing => False
+    Just _  => True
+
+toList : SortedMap k v -> [{k, v}]
+toList (SortedDMap _ t) = toListTree t
+
+fromList : (k -> k -> Ordering) -> [{k, v}] -> SortedMap k v
+fromList cmp []              = empty cmp
+fromList cmp [{k, v} | rest] = insert k v (fromList cmp rest)
+
+keys : SortedMap k v -> [k]
+keys (SortedDMap _ t) = keysTree t
+
+values : SortedMap k v -> [v]
+values (SortedDMap _ t) = valuesTree t
+
+size : SortedMap k v -> BinNat
+size (SortedDMap _ t) = sizeTree t
+
+null : SortedMap k v -> Bool
+null (SortedDMap _ Leaf) = True
+null _                   = False
+
+
+-- ── Batch insert ──────────────────────────────────────────────────────────────
+
+insertWith : (v -> v -> v) -> k -> v -> SortedMap k v -> SortedMap k v
+insertWith f k v (SortedDMap cmp t) = SortedDMap cmp (insertWithTree cmp f k v t)
+
+insertFrom : [{k, v}] -> SortedMap k v -> SortedMap k v
+insertFrom []              m = m
+insertFrom [{k, v} | rest] m = insertFrom rest (insert k v m)
+
+insertFromWith : (v -> v -> v) -> [{k, v}] -> SortedMap k v -> SortedMap k v
+insertFromWith f []              m = m
+insertFromWith f [{k, v} | rest] m = insertFromWith f rest (insertWith f k v m)
+
+fromListWith : (k -> k -> Ordering) -> (v -> v -> v) -> [{k, v}] -> SortedMap k v
+fromListWith cmp f []              = empty cmp
+fromListWith cmp f [{k, v} | rest] = insertWith f k v (fromListWith cmp f rest)
+
+
+-- ── Update ────────────────────────────────────────────────────────────────────
+
+-- General update: f receives the current value (or Nothing) and returns the new
+-- value (or Nothing to delete the key). Can insert, update, or delete in one call.
+update : (Maybe v -> Maybe v) -> k -> SortedMap k v -> SortedMap k v
+update f k (SortedDMap cmp t) = SortedDMap cmp (updateTree cmp f k t)
+
+-- Update an existing key's value; do nothing if absent.
+updateExisting : (v -> v) -> k -> SortedMap k v -> SortedMap k v
+updateExisting f k (SortedDMap cmp t) = SortedDMap cmp (adjustTree cmp f k t)
+
+
+-- ── Traversals ────────────────────────────────────────────────────────────────
+
+foldl : (b -> v -> b) -> b -> SortedMap k v -> b
+foldl f acc (SortedDMap _ t) = foldlTree f acc t
+
+foldr : (v -> b -> b) -> b -> SortedMap k v -> b
+foldr f acc (SortedDMap _ t) = foldrTree f acc t
+
+foldlWithKey : (b -> k -> v -> b) -> b -> SortedMap k v -> b
+foldlWithKey f acc (SortedDMap _ t) = foldlWithKeyTree f acc t
+
+foldrWithKey : (k -> v -> b -> b) -> b -> SortedMap k v -> b
+foldrWithKey f acc (SortedDMap _ t) = foldrWithKeyTree f acc t
+
+map : (a -> b) -> SortedMap k a -> SortedMap k b
+map f (SortedDMap cmp t) = SortedDMap cmp (mapTree f t)
+
+mapWithKey : (k -> a -> b) -> SortedMap k a -> SortedMap k b
+mapWithKey f (SortedDMap cmp t) = SortedDMap cmp (mapWithKeyTree f t)
+
+
+-- ── Combining ─────────────────────────────────────────────────────────────────
+
+-- Left-biased merge: when a key appears in both, m1's value wins.
+mergeLeft : SortedMap k v -> SortedMap k v -> SortedMap k v
+mergeLeft m1 m2 = foldrWithKey (\k v acc . insert k v acc) m2 m1
+
+-- Merge with a combining function for duplicate keys.
+mergeWith : (v -> v -> v) -> SortedMap k v -> SortedMap k v -> SortedMap k v
+mergeWith f m1 m2 =
+  foldrWithKey
+    (\k v1 acc .
+      case lookup k acc of
+        Nothing => insert k v1 acc
+        Just v2 => insert k (f v1 v2) acc)
+    m2 m1
+
+
+-- ── Range / extremes ──────────────────────────────────────────────────────────
+
+leftMost : SortedMap k v -> Maybe {k, v}
+leftMost (SortedDMap _ t) = minNode t
+
+rightMost : SortedMap k v -> Maybe {k, v}
+rightMost (SortedDMap _ t) = maxNode t
+
+-- Remove and return the smallest key-value pair.
+pop : SortedMap k v -> Maybe {{k, v}, SortedMap k v}
+pop (SortedDMap cmp Leaf) = Nothing
+pop (SortedDMap cmp t) =
+  case minNode t of
+    Nothing     => Nothing
+    Just {k, v} => Just {{k, v}, SortedDMap cmp (deleteMin t)}
+
+-- {lo, hi}: greatest key ≤ query and least key ≥ query.
+lookupBetween : k -> SortedMap k v -> {Maybe {k, v}, Maybe {k, v}}
+lookupBetween k (SortedDMap cmp t) = lookupBetweenTree cmp k t

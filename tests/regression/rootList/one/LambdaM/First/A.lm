@@ -1,0 +1,4 @@
+module First.A
+
+one : Int
+one = 1

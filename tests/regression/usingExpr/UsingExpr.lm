@@ -1,0 +1,8 @@
+module UsingExpr
+
+import Num.Nat
+import Num.BinNat
+
+-- plus is ambiguous (Num.Nat and Num.BinNat both define it);
+-- using expression picks Num.Nat.plus for its scope
+main = using [Num.Nat.plus] plus 2 1

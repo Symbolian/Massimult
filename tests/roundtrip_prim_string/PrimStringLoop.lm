@@ -1,0 +1,9 @@
+module PrimStringLoop
+
+import Num.Nat
+
+rep : Nat -> String -> String
+rep Z acc = acc
+rep (S n) acc = rep n (strAppend acc "ab")
+
+main = {strLength (rep 100 ""), strTake 4 (rep 100 ""), codePointAt 199 (rep 100 "")}

@@ -1,0 +1,21 @@
+module Control.Error
+
+import Data.Either
+
+-- Construct a failure: wraps the error in Left.
+throw : e -> Either e a
+throw e = Left e
+
+-- Handle a failure: applies f to the error if Left, passes Right through unchanged.
+catch : Either e a -> (e -> Either f a) -> Either f a
+catch (Left e)  f = f e
+catch (Right x) _ = Right x
+
+-- Transform the error type; Right values pass through unchanged.
+mapError : (e -> f) -> Either e a -> Either f a
+mapError f (Left e)  = Left (f e)
+mapError _ (Right x) = Right x
+
+-- Inject a success value (Right); enables do-notation with Either.
+pure : a -> Either e a
+pure x = Right x

@@ -1,0 +1,5 @@
+LambdaMachine> ParseError: Parse errors: PARSING ERROR: No alternative works @ L4:7
+Last commited @ L4:7
+Next token: symbol . @ L4:8-L4:9
+State: MkState {skipIndentCheck = False}
+File.lm> Bye for now!

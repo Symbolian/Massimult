@@ -1,0 +1,17 @@
+module Data.Ordering
+
+import Data.Bool
+
+data Ordering = LT | EQ | GT
+
+isLT : Ordering -> Bool
+isLT LT = True
+isLT _  = False
+
+isEQ : Ordering -> Bool
+isEQ EQ = True
+isEQ _  = False
+
+isGT : Ordering -> Bool
+isGT GT = True
+isGT _  = False

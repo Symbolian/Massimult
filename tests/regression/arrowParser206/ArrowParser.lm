@@ -1,0 +1,7 @@
+module ArrowParser
+
+import Data.List
+import Num.Nat
+
+main : [Nat -> Nat]
+main = []

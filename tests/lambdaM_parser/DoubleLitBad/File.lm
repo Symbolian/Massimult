@@ -1,0 +1,4 @@
+module File
+
+-- Doubles need digits on both sides of the dot: `.5` must not parse.
+main = .5

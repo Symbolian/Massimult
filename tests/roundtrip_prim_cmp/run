@@ -1,0 +1,7 @@
+rm -rf build
+$1 -l ../../ -t -n Lambda PrimCmp.lm
+$1 -l ../../ -t -n Lambda PrimDivSigns.lm
+$1 -l ../../ -t -n Lambda PrimDivEdge.lm
+$1 -l ../../ -t -n Lambda PrimCmpIf.lm
+$1 -l ../../ -t -n Lambda PrimDivLoop.lm
+$1 -l ../../ -t -n Lambda PrimCmpPar.lm

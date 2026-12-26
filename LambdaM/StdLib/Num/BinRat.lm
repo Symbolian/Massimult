@@ -1,0 +1,119 @@
+module Num.BinRat
+
+import Data.Bool
+import Data.Maybe
+import Data.Ordering
+import Num.BinPos
+import Num.BinInt
+import Num.BinNat
+
+-- Rationals: signed numerator over a strictly positive denominator. Values
+-- are NOT normalized by construction -- arithmetic keeps denominators cheap;
+-- eq/lt/compare cross-multiply, and `simplify` reduces on demand.
+data BinRat = Q BinInt BinPos
+
+zero : BinRat
+zero = Q 0 1
+
+one : BinRat
+one = Q 1 1
+
+negone : BinRat
+negone = Q (Neg 1) 1
+
+numerator : BinRat -> BinInt
+numerator (Q n d) = n
+
+denominator : BinRat -> BinPos
+denominator (Q n d) = d
+
+isZero : BinRat -> Bool
+isZero (Q Zero d) = True
+isZero (Q n d) = False
+
+negate : BinRat -> BinRat
+negate (Q Zero d) = Q Zero U
+negate (Q (Pos n) d) = Q (Neg n) d
+negate (Q (Neg n) d) = Q (Pos n) d
+
+abs : BinRat -> BinRat
+abs (Q (Neg n) d) = Q (Pos n) d
+abs q = q
+
+succ : BinRat -> BinRat
+succ (Q Zero d) = Q 1 1
+succ (Q (Pos n) d) = Q (Pos (Num.BinPos.plus n d)) d
+succ (Q (Neg n) d) = Q (Num.BinInt.plus (Neg n) (Pos d)) d
+
+pred : BinRat -> BinRat
+pred (Q Zero d) = Q (Neg 1) 1
+pred (Q (Pos n) d) = Q (Num.BinInt.minus (Pos n) (Pos d)) d
+pred (Q (Neg n) d) = Q (Num.BinInt.minus (Neg n) (Pos d)) d
+
+mult : BinRat -> BinRat -> BinRat
+mult (Q n d) (Q n' d') = Q (Num.BinInt.mult n n') (Num.BinPos.mult d d')
+
+plus : BinRat -> BinRat -> BinRat
+plus (Q n d) (Q n' d') = Q (Num.BinInt.plus (Num.BinInt.mult n (Pos d')) (Num.BinInt.mult n' (Pos d))) (Num.BinPos.mult d d')
+
+minus : BinRat -> BinRat -> BinRat
+minus q q' = plus q (negate q')
+
+inv : BinRat -> Maybe BinRat
+inv (Q Zero d) = Nothing
+inv (Q (Pos n) d) = Just (Q (Pos d) n)
+inv (Q (Neg n) d) = Just (Q (Neg d) n)
+
+div : BinRat -> BinRat -> Maybe BinRat
+div q q' =
+  case inv q' of
+    Nothing => Nothing
+    Just r => Just (mult q r)
+
+-- ── Normalization ─────────────────────────────────────────────────────────────
+
+gcdPos : BinPos -> BinPos -> BinPos
+gcdPos a b =
+  case Num.BinNat.mod (Pos' a) b of
+    Zero' => b
+    Pos' r => gcdPos b r
+
+-- Exact quotient by a known common divisor.
+divExact : BinPos -> BinPos -> BinPos
+divExact n g =
+  case Num.BinNat.div (Pos' n) g of
+    Pos' q => q
+    Zero' => U
+
+simplify : BinRat -> BinRat
+simplify (Q Zero d) = Q Zero U
+simplify (Q (Pos n) d) = let g = gcdPos n d in Q (Pos (divExact n g)) (divExact d g)
+simplify (Q (Neg n) d) = let g = gcdPos n d in Q (Neg (divExact n g)) (divExact d g)
+
+-- ── Comparisons (cross-multiplied: independent of normalization) ─────────────
+
+eq : BinRat -> BinRat -> Bool
+eq (Q n d) (Q n' d') = Num.BinInt.eq (Num.BinInt.mult n (Pos d')) (Num.BinInt.mult n' (Pos d))
+
+lt : BinRat -> BinRat -> Bool
+lt (Q n d) (Q n' d') = Num.BinInt.lt (Num.BinInt.mult n (Pos d')) (Num.BinInt.mult n' (Pos d))
+
+leq : BinRat -> BinRat -> Bool
+leq (Q n d) (Q n' d') = Num.BinInt.leq (Num.BinInt.mult n (Pos d')) (Num.BinInt.mult n' (Pos d))
+
+gt : BinRat -> BinRat -> Bool
+gt q q' = lt q' q
+
+compare : BinRat -> BinRat -> Ordering
+compare q q' = if lt q q' then LT else if eq q q' then EQ else GT
+
+-- ── Integer projections ───────────────────────────────────────────────────────
+
+-- Round toward negative infinity (Num.BinInt.div is floored).
+floor : BinRat -> BinInt
+floor (Q n d) = Num.BinInt.div n d
+
+-- Round toward zero.
+truncate : BinRat -> BinInt
+truncate (Q (Neg n) d) = Num.BinInt.negate (Num.BinInt.div (Pos n) d)
+truncate (Q n d) = Num.BinInt.div n d

@@ -1,0 +1,365 @@
+module Num.Ternary
+
+import Data.Bool
+import Prelude
+
+
+-- Balanced Ternary Representation
+-- Each digit is recursively defined.
+data Ternary
+  = N Ternary  -- `N` represents -1 (Negative One) and continues recursively
+  | O Ternary  -- `O` represents  0 (Zero) and continues recursively
+  | P Ternary  -- `P` represents +1 (Positive One) and continues recursively
+  | X          -- `X` represents the termination (End of the number)
+               -- `X` alone is not a valid number, O X represents zero
+
+isZero : Ternary -> Bool
+isZero (O X) = True
+isZero (O t) = isZero t     -- Continue peeling if more digits
+isZero _ = False       -- Any N or P means nonzero, and X by itself is not valid
+
+normalizeN : Ternary -> Ternary
+normalizeN (O X) = N X
+normalizeN t = N t
+
+normalizeO : Ternary -> Ternary
+normalizeO (O X) = O X
+normalizeO t = O t
+
+normalizeP : Ternary -> Ternary
+normalizeP (O X) = P X
+normalizeP t = P t
+
+normalize : Ternary -> Ternary
+normalize X = O X
+normalize (N X) = N X
+normalize (O X) = O X
+normalize (P X) = P X
+normalize (N t) = normalizeN (normalize t)
+normalize (O t) = normalizeO (normalize t)
+normalize (P t) = normalizeP (normalize t)
+
+-- Successor (increment by 1) without producing extra leading zeros.
+succ : Ternary -> Ternary
+succ X = P X
+succ (N t) = normalizeO t
+succ (O t) = normalizeP t
+succ (P t) = normalizeN (succ t)
+
+-- Predecessor (decrement by 1) without producing extra leading zeros.
+pred : Ternary -> Ternary
+pred X = N X
+pred (P t) = normalizeO t
+pred (O t) = normalizeN t
+pred (N t) = normalizeP (pred t)
+
+-- Carry helpers for normalized nonnegative ternaries.
+succNatCarry : Ternary -> Ternary
+succNatCarry (O X) = N X
+succNatCarry t = N t
+
+-- Successor for normalized nonnegative ternaries.
+succNat : Ternary -> Ternary
+succNat (N t) = O t
+succNat (O t) = P t
+succNat (P t) = succNatCarry (succNat t)
+succNat X = P X
+
+predNatCarry : Ternary -> Ternary
+predNatCarry (O X) = P X
+predNatCarry t = P t
+
+-- Saturating predecessor for normalized nonnegative ternaries.
+predNat : Ternary -> Ternary
+predNat (O X) = O X
+predNat (P t) = O t
+predNat (O t) = N t
+predNat (N t) = predNatCarry (predNat t)
+predNat X = O X
+
+
+
+mutual
+  -- Handles cases where the sum requires a negative carry (-1)
+  plusN : Ternary -> Ternary -> Ternary
+  plusN X X = N X
+  plusN a X = pred a
+  plusN X b = pred b
+  plusN (N a) (N b) = normalizeO (plusN a b)  -- -1 + -1 + -1 = -3 → Carry N left
+  plusN (N a) (O b) = normalizeP (plusN a b)  -- -1 +  0 + -1 = -2 → Carry N left
+  plusN (N a) (P b) = normalizeN (plusO a b)  -- -1 +  1 + -1 = -1
+  plusN (O a) (N b) = normalizeP (plusN a b)  --  0 + -1 + -1 = -2 → Carry N left
+  plusN (O a) (O b) = normalizeN (plusO a b)  --  0 +  0 + -1 = -1
+  plusN (O a) (P b) = normalizeO (plusO a b)  --  0 +  1 + -1 =  0
+  plusN (P a) (N b) = normalizeN (plusO a b)  --  1 + -1 + -1 = -1
+  plusN (P a) (O b) = normalizeO (plusO a b)  --  1 +  0 + -1 =  0
+  plusN (P a) (P b) = normalizeP (plusO a b)  --  1 +  1 + -1 =  1
+
+  -- Handles cases where no carry is needed (carry = 0)
+  plusO : Ternary -> Ternary -> Ternary
+  plusO X X = O X
+  plusO a X = a
+  plusO X b = b
+  plusO (N a) (N b) = normalizeP (plusN a b)  -- -1 + -1 + 0 = -2 → Carry N left
+  plusO (N a) (O b) = normalizeN (plusO a b)  -- -1 +  0 + 0 = -1
+  plusO (N a) (P b) = normalizeO (plusO a b)  -- -1 +  1 + 0 =  0
+  plusO (O a) (N b) = normalizeN (plusO a b)  --  0 + -1 + 0 = -1
+  plusO (O a) (O b) = normalizeO (plusO a b)  --  0 +  0 + 0 =  0
+  plusO (O a) (P b) = normalizeP (plusO a b)  --  0 +  1 + 0 =  1
+  plusO (P a) (N b) = normalizeO (plusO a b)  --  1 + -1 + 0 =  0
+  plusO (P a) (O b) = normalizeP (plusO a b)  --  1 +  0 + 0 =  1
+  plusO (P a) (P b) = normalizeN (plusP a b)  --  1 +  1 + 0 =  2 → Carry P left
+
+  -- Handles cases where the sum requires a positive carry (+1)
+  plusP : Ternary -> Ternary -> Ternary
+  plusP X X = P X
+  plusP a X = succ a
+  plusP X b = succ b
+  plusP (N a) (N b) = normalizeN (plusO a b)  -- -1 + -1 + 1 = -1
+  plusP (N a) (O b) = normalizeO (plusO a b)  -- -1 +  0 + 1 =  0
+  plusP (N a) (P b) = normalizeP (plusO a b)  -- -1 +  1 + 1 =  1
+  plusP (O a) (N b) = normalizeO (plusO a b)  --  0 + -1 + 1 =  0
+  plusP (O a) (O b) = normalizeP (plusO a b)  --  0 +  0 + 1 =  1
+  plusP (O a) (P b) = normalizeN (plusP a b)  --  0 +  1 + 1 =  2 → Carry P left
+  plusP (P a) (N b) = normalizeP (plusO a b)  --  1 + -1 + 1 =  1
+  plusP (P a) (O b) = normalizeN (plusP a b)  --  1 +  0 + 1 =  2 → Carry P left
+  plusP (P a) (P b) = normalizeO (plusP a b)  --  1 +  1 + 1 =  3 → Carry P left
+
+-- Negate function (flips N ↔ P, O stays the same)
+negate : Ternary -> Ternary
+negate (O X) = (O X)          -- Zero remains zero
+negate (N rest) = P (negate rest)  -- Flip N to P
+negate (O rest) = O (negate rest)  -- O remains O
+negate (P rest) = N (negate rest)  -- Flip P to N
+negate X = X
+
+-- Equality function (checks if two ternary numbers are equal)
+eqNorm : Ternary -> Ternary -> Bool
+eqNorm X X = True
+eqNorm (N a) (N b) = eqNorm a b
+eqNorm (O a) (O b) = eqNorm a b
+eqNorm (P a) (P b) = eqNorm a b
+eqNorm _ _ = False
+
+eq : Ternary -> Ternary -> Bool
+eq a b = eqNorm (normalize a) (normalize b)
+
+-- Ordering type (since we don't have typeclasses)
+data Ordering = LT | EQ | GT
+
+sign : Ternary -> Ordering
+sign X = EQ
+sign (N t) = case sign t of
+  EQ => LT
+  ord => ord
+sign (O t) = sign t
+sign (P t) = case sign t of
+  EQ => GT
+  ord => ord
+
+-- The main addition function, which starts with carry 0.
+plusBySign : Ternary -> Ternary -> Ordering -> Ordering -> Ternary
+plusBySign a b EQ _ = b
+plusBySign a b _ EQ = a
+plusBySign a b GT GT = plusO a b
+plusBySign a b LT LT = negate (plusO (negate a) (negate b))
+plusBySign a b GT LT = plusO a b
+plusBySign a b LT GT = plusO a b
+
+plus : Ternary -> Ternary -> Ternary
+plus a b =
+  let a' = normalize a
+  in let b' = normalize b
+  in plusBySign a' b' (sign a') (sign b')
+
+-- Subtraction function (a - b) = a + (-b)
+minusBySign : Ternary -> Ternary -> Ordering -> Ordering -> Ternary
+minusBySign a b _ EQ = a
+minusBySign a b EQ _ = negate b
+minusBySign a b GT GT = plusO a (negate b)
+minusBySign a b LT LT = negate (plusO (negate a) b)
+minusBySign a b GT LT = plusO a (negate b)
+minusBySign a b LT GT = plusO a (negate b)
+
+minus : Ternary -> Ternary -> Ternary
+minus a b =
+  let a' = normalize a
+  in let b' = normalize b
+  in minusBySign a' b' (sign a') (sign b')
+
+mult : Ternary -> Ternary -> Ternary
+mult X _ = O X
+mult _ X = O X
+mult (O a) b = normalizeO (mult a b)  -- 0 * anything = 0 (shift left)
+mult (P a) b = plus b (normalizeO (mult a b))  -- 1 * b = b + (shifted recursive result)
+mult (N a) b = plus (negate b) (normalizeO (mult a b))  -- -1 * b = -b + (shifted recursive result)
+
+compareDigit : Ternary -> Ternary -> Ordering
+compareDigit (N a) (N b) = EQ
+compareDigit (N a) (O b) = LT
+compareDigit (N a) (P b) = LT
+compareDigit (O a) (N b) = GT
+compareDigit (O a) (O b) = EQ
+compareDigit (O a) (P b) = LT
+compareDigit (P a) (N b) = GT
+compareDigit (P a) (O b) = GT
+compareDigit (P a) (P b) = EQ
+compareDigit X X = EQ
+compareDigit X (N b) = GT
+compareDigit X (O b) = if isZero b then EQ else LT
+compareDigit X (P b) = LT
+compareDigit (N a) X = LT
+compareDigit (O a) X = if isZero a then EQ else GT
+compareDigit (P a) X = GT
+
+-- Little-endian digits: when one number runs out of digits the other's
+-- remainder decides by its sign as a whole (its lowest digit alone would
+-- misjudge 103 = P P N P P against 2 = N P).
+compareCanonical : Ternary -> Ternary -> Ordering
+compareCanonical X X = EQ
+compareCanonical X b = case sign b of
+  LT => GT
+  EQ => EQ
+  GT => LT
+compareCanonical a X = sign a
+compareCanonical (N a) (N b) = case compareCanonical a b of
+  EQ => compareDigit (N a) (N b)
+  ord => ord
+compareCanonical (N a) (O b) = case compareCanonical a b of
+  EQ => compareDigit (N a) (O b)
+  ord => ord
+compareCanonical (N a) (P b) = case compareCanonical a b of
+  EQ => compareDigit (N a) (P b)
+  ord => ord
+compareCanonical (O a) (N b) = case compareCanonical a b of
+  EQ => compareDigit (O a) (N b)
+  ord => ord
+compareCanonical (O a) (O b) = case compareCanonical a b of
+  EQ => compareDigit (O a) (O b)
+  ord => ord
+compareCanonical (O a) (P b) = case compareCanonical a b of
+  EQ => compareDigit (O a) (P b)
+  ord => ord
+compareCanonical (P a) (N b) = case compareCanonical a b of
+  EQ => compareDigit (P a) (N b)
+  ord => ord
+compareCanonical (P a) (O b) = case compareCanonical a b of
+  EQ => compareDigit (P a) (O b)
+  ord => ord
+compareCanonical (P a) (P b) = case compareCanonical a b of
+  EQ => compareDigit (P a) (P b)
+  ord => ord
+
+-- Check if a ternary number is even (last digit is O)
+isEven : Ternary -> Bool
+isEven (O _) = True
+isEven _ = False
+
+absBySign : Ordering -> Ternary -> Ternary
+absBySign LT t = negate t
+absBySign EQ t = t
+absBySign GT t = t
+
+reverseOrd : Ordering -> Ordering
+reverseOrd LT = GT
+reverseOrd EQ = EQ
+reverseOrd GT = LT
+
+absCanonical : Ternary -> Ternary
+absCanonical t = absBySign (sign t) t
+
+compareMagnitude : Ternary -> Ternary -> Ordering
+compareMagnitude a b = compareCanonical (absCanonical a) (absCanonical b)
+
+compareBySign : Ternary -> Ternary -> Ordering -> Ordering -> Ordering
+compareBySign a b GT LT = GT
+compareBySign a b LT GT = LT
+compareBySign a b EQ EQ = EQ
+compareBySign a b EQ sb = reverseOrd sb
+compareBySign a b sa EQ = sa
+compareBySign a b GT GT = compareMagnitude a b
+compareBySign a b LT LT = reverseOrd (compareMagnitude a b)
+
+-- Comparison function (returns LT, EQ, GT)
+compareT : Ternary -> Ternary -> Ordering
+compareT a b =
+  let a' = normalize a
+  in let b' = normalize b
+  in compareBySign a' b' (sign a') (sign b')
+
+-- Checks if a number is greater than or equal to another
+gte : Ternary -> Ternary -> Bool
+gte l r = case compareT l r of
+            LT => False
+            _  => True
+
+-- Absolute value (removes negative sign)
+abs : Ternary -> Ternary
+abs t = absCanonical (normalize t)
+
+data DivMod = DivMod Ternary Ternary
+
+divModPos : Ternary -> Ternary -> DivMod
+divModPos a b =
+  if gte a b
+  then case divModPos (minus a b) b of
+         DivMod q r => DivMod (succNat q) r
+  else DivMod (O X) a
+
+divPos : Ternary -> Ternary -> Ternary
+divPos a b = case divModPos a b of
+  DivMod q r => q
+
+modPos : Ternary -> Ternary -> Ternary
+modPos a b = case divModPos a b of
+  DivMod q r => r
+
+divNegByRem : Ternary -> Ternary -> Ternary
+divNegByRem q (O X) = negate q
+divNegByRem q _ = pred (negate q)
+
+divByNumSign : Ternary -> Ternary -> Ordering -> Ternary
+divByNumSign a b EQ = O X
+divByNumSign a b GT = divPos a b
+divByNumSign a b LT = case divModPos (absCanonical a) b of
+  DivMod q r => divNegByRem q r
+
+divByDenSign : Ternary -> Ternary -> Ordering -> Ternary
+divByDenSign a b EQ = X
+divByDenSign a b LT = negate (divByNumSign a (abs b) (sign a))
+divByDenSign a b GT = divByNumSign a b (sign a)
+
+div : Ternary -> Ternary -> Ternary
+div a b = divByDenSign (normalize a) (normalize b) (sign (normalize b))
+
+modNegByRem : Ternary -> Ternary -> Ternary
+modNegByRem b (O X) = O X
+modNegByRem b r = minus b r
+
+modByNumSign : Ternary -> Ternary -> Ordering -> Ternary
+modByNumSign a b EQ = O X
+modByNumSign a b GT = modPos a b
+modByNumSign a b LT = case divModPos (absCanonical a) b of
+  DivMod q r => modNegByRem b r
+
+modByDenSign : Ternary -> Ternary -> Ordering -> Ternary
+modByDenSign a b EQ = X
+modByDenSign a b LT = modByNumSign a (abs b) (sign a)
+modByDenSign a b GT = modByNumSign a b (sign a)
+
+mod : Ternary -> Ternary -> Ternary
+mod a b = modByDenSign (normalize a) (normalize b) (sign (normalize b))
+
+expPos : Ternary -> Ternary -> Ternary
+expPos base e =
+  if isZero e
+  then P X
+  else mult base (expPos base (predNat e))
+
+expBySign : Ternary -> Ternary -> Ordering -> Ternary
+expBySign base e LT = X
+expBySign base e EQ = P X
+expBySign base e GT = expPos (normalize base) e
+
+exp : Ternary -> Ternary -> Ternary
+exp base e = expBySign base (normalize e) (sign (normalize e))

@@ -1,0 +1,6 @@
+; Double literals keep their sign, that of a zero and of a number in (-1, 0) included.
+(lambdabase 2 (module Doubles)
+  (main Doubles.main)
+  (func Doubles.main
+    (tuple (double -0.0) (double -0.5) (double -5e-1) (double -1.5) (double 0.5)
+           (app (op divDouble) (double 1.0) (double -0.0)))))

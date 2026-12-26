@@ -1,0 +1,7 @@
+rm -rf build
+
+# Tab completion candidates (`:complete <text>` prints what Tab would offer for
+# the text's last word) and the `:l` resolution rules: a bare name lives beside
+# the loaded file, else in the cwd, and `.lm` is implied; the candidates of a
+# bare word carry the loaded file's directory; `:l` takes its path verbatim.
+printf ':complete :\n:complete :u re\n:complete :l ./\n:complete :l ./Sub/\n:complete :l Sub/I\n:complete :n \n:complete :p \n:complete :h \n:complete :d \n:complete :r x\n:l Other\n:l ./Alpha.lm\n:complete :l \n:complete :e s\n:complete si\n:l ./Sub/Inner.lm\n:l Sibling\n:complete :l \n:l ./Sub/Deep/Leaf.lm\n:l Sub/001\n:q\n' | $1 -l ../../../ -t -n Lambda

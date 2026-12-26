@@ -1,0 +1,9 @@
+module UsingNested
+
+import Num.Nat
+import Num.BinNat
+
+-- plus and pred are both ambiguous (Num.Nat and Num.BinNat define both).
+-- Outer using brings Num.Nat.plus into scope; inner using adds Num.Nat.pred.
+-- The body uses both: the outer context must still be visible inside the inner.
+main = using [Num.Nat.plus] (using [Num.Nat.pred] plus 3 (pred 2))

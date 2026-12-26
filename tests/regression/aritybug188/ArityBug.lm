@@ -1,0 +1,11 @@
+module Bug.ArityBug
+
+import Data.List
+import Num.BinPos
+import Num.BinNat
+
+
+--succ = Num.BinNat.succ
+
+main : [[BinNat]]
+main = [[ 4 ]]

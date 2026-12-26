@@ -1,0 +1,15 @@
+module PrimCmpPar
+
+import Num.Nat
+import Data.Bool
+
+slowInt : Nat -> Int
+slowInt Z = 1
+slowInt (S n) = plusInt (slowInt n) 1
+
+-- A comparison forcing two compound operands, and a Bool answer feeding if.
+cmp : Bool
+cmp = ltInt (slowInt 2000) (slowInt 3000)
+
+main : Int
+main = if eqInt (slowInt 500) 501 then (if cmp then 2 else 1) else 0

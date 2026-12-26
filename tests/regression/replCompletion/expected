@@ -1,0 +1,15 @@
+LambdaMachine> :c :compile :d :debug :display :e :engine :eval :h :help :l :load :n :p :q :quit :r :reload :setup :ty :type :u
+LambdaMachine> recoverliterals removeletexprs removepatterns removerecursion removeunused
+LambdaMachine> ./Alpha.lm ./Other.lm ./Sub/
+LambdaMachine> ./Sub/001.lm ./Sub/Deep/ ./Sub/Inner.lm ./Sub/Sibling.lm
+LambdaMachine> Sub/Inner.lm
+LambdaMachine> Lambda Matrima
+LambdaMachine> cells debug endpoint profile threads
+LambdaMachine> d debug display engine n p setup u
+LambdaMachine> b br o p r t
+LambdaMachine> 
+LambdaMachine> Other.lm> Alpha.lm> ./Alpha.lm ./Other.lm ./Sub/
+Alpha.lm> sieve sum
+Alpha.lm> sieve
+Alpha.lm> Inner.lm> Sibling.lm> ./Sub/001.lm ./Sub/Deep/ ./Sub/Inner.lm ./Sub/Sibling.lm
+Sibling.lm> Leaf.lm> 001.lm> Bye for now!

@@ -1,0 +1,5 @@
+(lambdabase 2
+  (module Loader.Cycle)
+  (import Loader.CycA)
+  (main Loader.Cycle.main)
+  (func Loader.Cycle.main (call Loader.CycA.a)))

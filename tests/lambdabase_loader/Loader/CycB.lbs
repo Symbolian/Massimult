@@ -1,0 +1,4 @@
+(lambdabase 2
+  (module Loader.CycB)
+  (import Loader.CycA)
+  (func Loader.CycB.b (int 2)))

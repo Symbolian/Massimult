@@ -1,0 +1,8 @@
+module Test
+
+mutual
+  k x y = x
+
+ s x y z = x y (x z)
+
+main = 1

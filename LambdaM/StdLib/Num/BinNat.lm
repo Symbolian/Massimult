@@ -1,0 +1,126 @@
+module Num.BinNat
+
+import Num.BinPos
+import Num.BinInt
+import Data.Ordering
+
+-- Positve Binary number including zero
+data BinNat
+              =  Zero'
+               | Pos' BinPos
+
+succ : BinNat -> BinNat
+succ  Zero'    = Pos' U
+succ  (Pos' n) = Pos' (Num.BinPos.succ n)
+
+pred : BinNat -> BinNat
+pred  Zero'        = Zero'
+pred  (Pos' U)     = Zero'
+pred  (Pos' (O n)) = Pos' (Num.BinPos.pred (O n))
+pred  (Pos' (I n)) = Pos' (Num.BinPos.pred (I n))
+
+plus Zero' Zero'       = Zero'
+plus Zero' (Pos' n)    = Pos' n
+plus (Pos' n) Zero'    = Pos' n
+plus (Pos' n) (Pos' m) = Pos' (Num.BinPos.plus n m)
+
+-- Num.BinInt.minus' is the binary subtraction, one step per bit, and it
+-- already reports the sign: counting both operands down with `pred` until one
+-- reached U cost one step per UNIT.
+--
+minusmb' : BinPos -> BinPos -> Maybe BinNat
+minusmb' x y = case Num.BinInt.minus' x y of
+  Num.BinInt.Zero  => Just Zero'
+  Num.BinInt.Pos p => Just (Pos' p)
+  Num.BinInt.Neg p => Nothing
+
+minusmb : BinNat -> BinNat -> Maybe BinNat
+minusmb Zero' Zero' = Just Zero'
+minusmb Zero' (Pos' n) = Nothing
+minusmb (Pos' n) Zero' = Just (Pos' n)
+minusmb (Pos' n) (Pos' m) = minusmb' n m
+
+mult Zero' Zero'       = Zero'
+mult Zero' (Pos' n)    = Zero'
+mult (Pos' n) Zero'    = Zero'
+mult (Pos' n) (Pos' m) = Pos' (Num.BinPos.mult n m)
+
+-- An equals
+eq : BinNat -> BinNat -> Bool
+eq Zero' Zero'       = True
+eq Zero' (Pos' y)    = False
+eq (Pos' x) Zero'    = False
+eq (Pos' x) (Pos' y) = Num.BinPos.eq x y
+
+-- Less than or equals
+leq : BinNat -> BinNat -> Bool
+leq Zero' Zero'       = True
+leq (Pos' x) Zero'    = False
+leq Zero' (Pos' y)    = True
+leq (Pos' x) (Pos' y) = Num.BinPos.leq x y
+
+compare : BinNat -> BinNat -> Ordering
+compare Zero' Zero' = EQ
+compare Zero' (Pos' y) = LT
+compare (Pos' x) Zero' = GT
+compare (Pos' x) (Pos' y) = Num.BinPos.compare x y
+
+-- Less than, one walk: `compare` decides it without asking `leq` and then `eq`.
+lt : BinNat -> BinNat -> Bool
+lt x y = case compare x y of
+  LT => True
+  _  => False
+
+positivePart : BinInt -> BinNat
+positivePart Zero = Zero'
+positivePart (Neg n) = Zero'
+positivePart (Pos n) = Pos' n
+
+twice : BinNat -> BinNat
+twice Zero' = Zero'
+twice (Pos' x) = Pos' (O x)
+
+-- One long-division step: q,r with r < 2m; subtract m once if r >= m.
+divModStep : BinNat -> BinNat -> BinPos -> {BinNat, BinNat}
+divModStep q (Pos' r) m =
+  if Num.BinPos.lt r m
+    then {q, Pos' r}
+    else {succ q, positivePart (Num.BinInt.minus' r m)}
+divModStep q Zero' m = {q, Zero'}
+
+-- Binary long division over the dividend's bits (BinPos is LSB-outermost,
+-- so the recursion on the wrapped part processes the high bits first).
+divMod' : BinPos -> BinPos -> {BinNat, BinNat}
+divMod' U m = if isOne m then {Pos' U, Zero'} else {Zero', Pos' U}
+divMod' (O x) m =
+  let {q, r} = divMod' x m in
+  divModStep (twice q) (twice r) m
+divMod' (I x) m =
+  let {q, r} = divMod' x m in
+  divModStep (twice q) (succ (twice r)) m
+
+divMod : BinNat -> BinPos -> {BinNat, BinNat}
+divMod Zero' m = {Zero', Zero'}
+divMod (Pos' n) m = divMod' n m
+
+-- eg div 200 18 => 11
+div : BinNat -> BinPos -> BinNat
+div x m = let {q, r} = divMod x m in q
+
+-- eg mod 200 18 => 2
+mod : BinNat -> BinPos -> BinNat
+mod x m = let {q, r} = divMod x m in r
+
+ -- if y goes into x exactly, Just division is given, else Nothing. One long
+ -- division, not two: `mod` and `div` each run the whole of `divMod`.
+exactBinIntDivision : BinNat -> BinNat -> Maybe BinNat
+exactBinIntDivision x Zero' = Nothing
+exactBinIntDivision x (Pos' y) =
+  let {q, r} = divMod x y in
+  if eq r Zero' then Just q else Nothing
+
+exactBinIntDivision' : Maybe BinNat -> Maybe BinNat -> Maybe BinNat
+exactBinIntDivision' Nothing _ = Nothing
+exactBinIntDivision' _ Nothing = Nothing
+exactBinIntDivision' (Just x) (Just y) = exactBinIntDivision x y
+

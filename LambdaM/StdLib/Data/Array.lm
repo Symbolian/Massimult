@@ -1,0 +1,123 @@
+module Data.Array
+
+import Data.Bool
+import Data.Maybe
+import Data.List
+
+-- Library layer over the six tuple primops (tupleLength, tupleGet, tupleSlice,
+-- tupleSet, tupleSetRange, tupleNew) on the homogeneous, length-erased `Array a`
+-- (the literal `#[x, y, z]`). Indices are 0-based Int; the primop names are
+-- reserved lexemes, so the library uses plain names (qualify on clash with Data.List).
+
+-- ── Basics ────────────────────────────────────────────────────────────────────
+
+length : Array a -> Int
+length a = tupleLength a
+
+-- tupleGet itself errors outside [0, length)
+get : Array a -> Int -> a
+get a i = tupleGet a i
+
+-- Safe indexing
+index : Int -> Array a -> Maybe a
+index i a =
+  if or (ltInt i 0) (geInt i (tupleLength a))
+    then Nothing
+    else Just (tupleGet a i)
+
+-- Functional update; in place when the array has no other use. The value is lazy.
+set : Array a -> Int -> a -> Array a
+set a i x = tupleSet a i x
+
+-- Copy of [start, start + len)
+slice : Array a -> Int -> Int -> Array a
+slice a start len = tupleSlice a start len
+
+-- dst, dstStart, src, srcStart, len; overlapping ranges and dst == src allowed
+setRange : Array a -> Int -> Array a -> Int -> Int -> Array a
+setRange dst ds src ss len = tupleSetRange dst ds src ss len
+
+-- n copies of a lazy value
+new : Int -> a -> Array a
+new n x = tupleNew n x
+
+replicate : Int -> a -> Array a
+replicate n x = tupleNew n x
+
+-- ── Lists ─────────────────────────────────────────────────────────────────────
+
+lenInt : Int -> [a] -> Int
+lenInt n [] = n
+lenInt n [_ | xs] = lenInt (plusInt n 1) xs
+
+fromListFrom : Int -> [a] -> Array a -> Array a
+fromListFrom i [] acc = acc
+fromListFrom i [x | xs] acc = fromListFrom (plusInt i 1) xs (tupleSet acc i x)
+
+-- new n x0, then one set per element on the accumulator nothing else holds (in place)
+fromList : [a] -> Array a
+fromList [] = #[]
+fromList [x | xs] = fromListFrom 1 xs (tupleNew (lenInt 1 xs) x)
+
+toListFrom : Int -> Int -> Array a -> [a]
+toListFrom i n a =
+  if geInt i n
+    then []
+    else [tupleGet a i | toListFrom (plusInt i 1) n a]
+
+toList : Array a -> [a]
+toList a = toListFrom 0 (tupleLength a) a
+
+-- ── Traversals ────────────────────────────────────────────────────────────────
+
+mapFrom : (a -> b) -> Int -> Int -> Array a -> Array b -> Array b
+mapFrom f i n a acc =
+  if geInt i n
+    then acc
+    else mapFrom f (plusInt i 1) n a (tupleSet acc i (f (tupleGet a i)))
+
+-- new n (f a0), then one set per remaining element
+map : (a -> b) -> Array a -> Array b
+map f a =
+  let n = tupleLength a in
+  if eqInt n 0 then #[] else mapFrom f 1 n a (tupleNew n (f (tupleGet a 0)))
+
+foldlFrom : (b -> a -> b) -> b -> Int -> Int -> Array a -> b
+foldlFrom f acc i n a =
+  if geInt i n
+    then acc
+    else foldlFrom f (f acc (tupleGet a i)) (plusInt i 1) n a
+
+foldl : (b -> a -> b) -> b -> Array a -> b
+foldl f z a = foldlFrom f z 0 (tupleLength a) a
+
+foldrFrom : (a -> b -> b) -> b -> Int -> Int -> Array a -> b
+foldrFrom f z i n a =
+  if geInt i n
+    then z
+    else f (tupleGet a i) (foldrFrom f z (plusInt i 1) n a)
+
+foldr : (a -> b -> b) -> b -> Array a -> b
+foldr f z a = foldrFrom f z 0 (tupleLength a) a
+
+-- ── Combining ─────────────────────────────────────────────────────────────────
+
+-- new of the total length, then two range copies
+append : Array a -> Array a -> Array a
+append a b =
+  let n = tupleLength a in
+  let m = tupleLength b in
+  if eqInt n 0 then b
+  else if eqInt m 0 then a
+  else tupleSetRange (tupleSetRange (tupleNew (plusInt n m) (tupleGet a 0)) 0 a 0 n) n b 0 m
+
+reverseFrom : Int -> Int -> Array a -> Array a -> Array a
+reverseFrom i n a acc =
+  if geInt i n
+    then acc
+    else reverseFrom (plusInt i 1) n a (tupleSet acc i (tupleGet a (subInt (subInt n 1) i)))
+
+reverse : Array a -> Array a
+reverse a =
+  let n = tupleLength a in
+  if eqInt n 0 then a else reverseFrom 0 n a (tupleNew n (tupleGet a 0))

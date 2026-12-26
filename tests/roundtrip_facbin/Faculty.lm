@@ -1,0 +1,7 @@
+module Faculty
+
+import Num.BinPos
+import Alg.Faculty
+
+
+main = fac 10

@@ -1,0 +1,19 @@
+module LetRec
+
+import Data.Bool
+
+-- A single-clause recursive local function sees its own name (issue #170) and captures the
+-- earlier sibling `one`; generalised after its body, `keep` serves two types.
+fac : Int -> Int
+fac n =
+  let one = 1
+      go k = if eqInt k 0 then one else mulInt k (go (subInt k 1))
+  in go n
+
+pair : {Int, String}
+pair =
+  let keep k x = if eqInt k 0 then x else keep (subInt k 1) x
+  in {keep 3 5, keep 2 "s"}
+
+main : {Int, {Int, String}}
+main = {fac 5, pair}

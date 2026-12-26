@@ -1,0 +1,5 @@
+WARNING Missing main function warning
+
+
+Missing main function error: a module without main loads, but there is nothing to compile or evaluate
+exit 1

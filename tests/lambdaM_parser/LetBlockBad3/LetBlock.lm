@@ -1,0 +1,11 @@
+module Test
+
+import Data.List
+import Num.Nat
+
+function = case 0 of
+  Z => 0
+  S x => let
+  x = x
+  y = 0
+  in plus x y

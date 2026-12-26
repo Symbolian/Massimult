@@ -1,0 +1,136 @@
+module Data.List
+
+import Prelude
+import Num.Nat
+import Num.BinInt
+import Num.BinNat
+import Data.Maybe
+
+
+-- Finite List
+data List a = Cons a [a] | Nil
+
+length : [a] -> BinNat
+length [] = 0
+length [hd | tl] = succ (length tl)
+
+head : [a] -> Maybe a
+head [x | _] = Just x
+head [] = Nothing
+
+tail : [a] -> Maybe [a]
+tail [] = Nothing
+tail [ _ | tl] = Just tl
+
+map : (a -> b) -> [a] -> [b]
+map f [] = []
+map f [x | xs] = [f x | map f xs]
+
+filter : (a -> Bool) -> [a] -> [a]
+filter f [] = []
+filter f [x | xs] =
+  let h = filter f xs in
+  if f x then [x | h] else h
+
+find : (a -> Bool) -> [a] -> Maybe a
+find f [] = Nothing
+find f [x | xs] =
+  case f x of
+    True => Just x
+    False => find f xs
+
+elem : (a -> a -> Bool) -> a -> [a] -> Bool
+elem eq _ [] = False
+elem eq pivot [x | xs] =
+  if eq pivot x then True else elem eq pivot xs
+
+singleton : a -> [a]
+singleton x = [x]
+
+catMaybes : [Maybe a] -> [a]
+catMaybes [] = []
+catMaybes [Nothing | xs] = catMaybes xs
+catMaybes [Just x | xs] = [x | catMaybes xs]
+
+snoc : a -> [a] -> [a]
+snoc x [] = [x]
+snoc x [y | ys] = [y | snoc x ys]
+
+foldr : (a -> b -> b) -> b -> [a] -> b
+foldr f acc []         = acc
+foldr f acc [x | xs] = f x (foldr f acc xs)
+
+foldl : (b -> a -> b) -> b -> [a] -> b
+foldl f acc []         = acc
+foldl f acc [x | xs] = foldl f (f acc x) xs
+
+concat : [a] -> [a] -> [a]
+concat []         ys = ys
+concat [x | xs] ys = [x | concat xs ys]
+
+bind : [a] -> (a -> [b]) -> [b]
+bind [] _ = []
+bind [x | xs] f = concat (f x) (bind xs f)
+
+guard : Bool -> [Unit]
+guard False = []
+guard True = singleton {}
+
+concatCPS : [a] -> [a] -> ([a] -> r) -> r
+concatCPS []         ys kont = kont ys
+concatCPS [x | xs] ys kont = concatCPS xs ys (\r. kont ([x | r]))
+
+concats : [[a]] -> [a]
+concats [] = []
+concats [ls | lss] = concat ls (concats lss)
+
+repeat : Nat -> a -> [a]
+repeat Z x = []
+repeat (S k) x = [x | repeat k x]
+
+replicate : BinNat -> a -> [a]
+replicate Zero' _ = []
+replicate n x = [x | replicate (Num.BinNat.pred n) x]
+
+repeatCPS : Nat -> a -> ([a] -> r) -> r
+repeatCPS Z x kont = kont []
+repeatCPS (S k) x kont = repeatCPS k x (\r. kont ([x | r]))
+
+drop : Nat -> [a] -> [a]
+drop Z as = as
+drop (S x) [] = []
+drop (S x) [a' | as] = drop x as
+
+take : Nat -> [a] -> [a]
+take Z as = []
+take (S x) [] = []
+take (S x) [a' | as] = [a' | take x as]
+
+-- Linear: the accumulator carries the reversed prefix, where
+-- `concat (reverse xs) [x]` walked that prefix again for every element.
+reverseAcc : [a] -> [a] -> [a]
+reverseAcc acc [] = acc
+reverseAcc acc [x | xs] = reverseAcc [x | acc] xs
+
+reverse : [a] -> [a]
+reverse xs = reverseAcc [] xs
+
+reverseCPS : [a] -> ([a] -> r) -> r
+reverseCPS [] kont = kont []
+reverseCPS [x | xs] kont = reverseCPS xs (\xs'. kont (concat xs' [x]))
+
+partitionBinInt : BinInt -> [BinInt] -> {[BinInt], [BinInt]}
+partitionBinInt pivot [] = {[], []}
+partitionBinInt pivot [x | xs] =
+  let {left, right} = partitionBinInt pivot xs in
+  if leq x pivot
+    then {Cons x left, right}
+    else {left, Cons x right}
+
+partitionNat : Nat -> [Nat] -> {[Nat], [Nat]}
+partitionNat pivot [] = {[], []}
+partitionNat pivot [x | xs] =
+  let {left, right} = partitionNat pivot xs in
+  if leq x pivot
+    then {Cons x left, right}
+    else {left, Cons x right}

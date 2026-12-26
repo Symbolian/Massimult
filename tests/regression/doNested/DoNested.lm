@@ -1,0 +1,17 @@
+module DoNested
+
+import Num.Nat
+import Data.Maybe
+
+-- nested do: inner do is the final expression of the outer do
+combine : Maybe Nat -> Maybe Nat -> Maybe Nat
+combine a b = do
+  x <- a
+  do
+    y <- b
+    pure (plus x y)
+
+main = { combine (Just 1) (Just 2)
+       , combine Nothing (Just 0)
+       , combine (Just 0) Nothing
+       }

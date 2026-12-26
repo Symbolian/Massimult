@@ -1,0 +1,32 @@
+module Suite.MutualFunc
+
+import Num.Nat
+import Data.Bool
+import Data.List
+
+data Pair a b = Pair a b
+
+
+mutual
+  even Z = True
+  even (S x) = odd x
+
+  odd Z = False
+  odd (S x) = even x
+
+data RoseTree a = RoseTree (Pair a [RoseTree a])
+
+mutual
+  depth' : [RoseTree a] -> Nat
+  depth' Nil = 0
+  depth' (Cons x xs) = max (depth x) (depth' xs)
+
+  depth : RoseTree a -> Nat
+  depth (RoseTree (Pair _ xs)) = plus 1 (depth' xs)
+
+-- depth of a 2-level tree: 1 root + 1 child = 2
+myTree : RoseTree Nat
+myTree = RoseTree (Pair 0 (Cons (RoseTree (Pair 1 Nil)) Nil))
+
+main : Nat
+main = depth myTree

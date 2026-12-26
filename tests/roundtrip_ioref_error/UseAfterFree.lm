@@ -1,0 +1,12 @@
+module UseAfterFree
+
+import Control.PrimIO
+import Data.IORef
+
+using [ | Int]
+
+main : IO Int
+main = do
+  r <- newIORef 1
+  freeIORef r
+  readIORef r

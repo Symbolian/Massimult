@@ -1,0 +1,12 @@
+module PrimArithPar
+
+import Num.Nat
+
+-- A recursive Int computation: each step is a strict primitive that forces the
+-- recursive call.
+slowInt : Nat -> Int
+slowInt Z = 1
+slowInt (S n) = plusInt (slowInt n) 1
+
+-- Two independent compound operands; the outer plusInt must force both.
+main = plusInt (slowInt 2000) (slowInt 3000)

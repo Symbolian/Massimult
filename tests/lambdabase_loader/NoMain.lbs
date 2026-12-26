@@ -1,0 +1,3 @@
+(lambdabase 2
+  (module Loader.NoMain)
+  (func Loader.NoMain.main (int 1)))

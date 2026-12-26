@@ -1,0 +1,37 @@
+module ConversionsTest
+
+import Num.Nat
+import Num.BinNat
+import Num.BinPos
+import Num.BinInt
+import Num.BinRat
+import Num.Conversions
+import Data.Maybe
+import Data.Ordering
+import Data.Bool
+
+minInt : Int
+minInt = subInt (subInt 0 9223372036854775807) 1
+
+-- Exactness proof: double -> rational -> double is bit-identical.
+roundtripsD : Double -> Bool
+roundtripsD d =
+  case doubleToMaybeBinRat d of
+    Just q => eqDouble (binRatToDouble q) d
+    Nothing => False
+
+main = { Num.BinNat.div 200 18, Num.BinNat.mod 200 18
+       , gcdPos 36 24
+       , simplify (Q 4 8), simplify (Q (Neg 6) 4)
+       , Num.BinRat.eq (Q 1 2) (Q 2 4), Num.BinRat.lt (Q 1 3) (Q 1 2), Num.BinRat.gt (Q 1 3) (Q 1 2)
+       , Num.BinRat.compare (Q 1 3) (Q 1 2), Num.BinRat.compare (Q 2 4) (Q 1 2), Num.BinRat.compare (Q 2 3) (Q 1 2)
+       , Num.BinRat.floor (Q (Neg 7) 2), Num.BinRat.truncate (Q (Neg 7) 2), Num.BinRat.floor (Q 7 2)
+       , inv (Q 0 1), Num.BinRat.div (Q 1 2) (Q 3 4)
+       , binIntToInt (intToBinInt 12345), binIntToInt (intToBinInt (subInt 0 987))
+       , binIntToInt (intToBinInt 9223372036854775807), binIntToInt (intToBinInt minInt)
+       , intToBinNat (subInt 0 5), binIntToMaybeBinNat (Neg 3)
+       , natToInt 7, natToBinRat 3, binNatToDouble 200
+       , doubleToMaybeBinInt 2.7, doubleToMaybeBinInt (divDouble 1.0 0.0)
+       , doubleToMaybeBinRat 0.375, doubleToMaybeBinRat 100000000000000000000.0
+       , doubleToMaybeBinRat (divDouble 0.0 0.0)
+       , roundtripsD 12345.678, roundtripsD (subDouble 0.0 0.1) }

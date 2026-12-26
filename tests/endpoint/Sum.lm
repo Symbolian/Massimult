@@ -1,0 +1,11 @@
+module Sum
+
+import Num.Nat
+import Data.List
+
+total : [Nat] -> Nat
+total Nil = 0
+total (Cons x xs) = plus x (total xs)
+
+main : {Nat, [Nat]}
+main = {total [1, 2, 3], [4, 5]}

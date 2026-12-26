@@ -1,0 +1,5 @@
+module PrimStringLenAt
+
+main = { strLength "", strLength "abc", strLength "héllo→"
+       , codePointAt 0 "abc", codePointAt 2 "abc", codePointAt 1 "héllo"
+       , strFromCodePoint 104, strFromCodePoint 233, strFromCodePoint 8594 }

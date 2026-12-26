@@ -1,0 +1,5 @@
+module Faculty
+
+import Alg.Faculty
+
+main = facNat 5

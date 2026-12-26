@@ -1,0 +1,9 @@
+module PrimArithLoop
+
+import Num.Nat
+
+sumTo : Nat -> Int -> Int
+sumTo Z acc = acc
+sumTo (S n) acc = sumTo n (plusInt acc 3)
+
+main = sumTo 200 0

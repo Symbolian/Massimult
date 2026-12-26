@@ -1,0 +1,30 @@
+module StdioEcho
+
+import Control.PrimIO
+import Data.Maybe
+import Data.String
+
+-- Echo stdin lines with numbering; interleave a file write/read; stderr
+-- output must NOT appear in the golden (stdout only).
+echoAll : Int -> IO Int
+echoAll n = do
+  ml <- getLine
+  case ml of
+    Nothing => pure n
+    Just l => do
+      putStrLn (strAppend (strAppend (intToStr n) "> ") l)
+      echoAll (plusInt n 1)
+
+main : IO Int
+main = do
+  putStrLn "begin"
+  k <- echoAll 0
+  putErr "stderr is not captured\n"
+  p <- openFileOut "scratch_stdio.txt"
+  writeString p "via file"
+  closeFile p
+  q <- openFileIn "scratch_stdio.txt"
+  s <- readAll q
+  closeFile q
+  putStrLn s
+  pure k

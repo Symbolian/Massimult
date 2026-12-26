@@ -1,0 +1,14 @@
+module IdiomNested
+
+import Num.Nat
+import Data.Maybe
+
+-- nested idiom brackets: inner result is an argument of the outer
+-- [| plus [| plus a b |] c |]
+test : Maybe Nat -> Maybe Nat -> Maybe Nat -> Maybe Nat
+test a b c = [| plus [| plus a b |] c |]
+
+main = { test (Just 1) (Just 2) (Just 1)
+       , test Nothing (Just 0) (Just 0)
+       , test (Just 0) (Just 0) Nothing
+       }

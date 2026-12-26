@@ -1,0 +1,6 @@
+module Sibling
+
+import Num.BinNat
+
+main : BinNat
+main = 4

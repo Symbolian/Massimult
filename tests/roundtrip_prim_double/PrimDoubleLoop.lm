@@ -1,0 +1,8 @@
+module PrimDoubleLoop
+
+import Data.Bool
+
+accum : Int -> Double -> Double
+accum n acc = if eqInt n 0 then acc else accum (subInt n 1) (plusDouble acc 0.5)
+
+main = accum 100 0.0

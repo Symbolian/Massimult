@@ -1,0 +1,59 @@
+rm -rf build
+
+# Engine Matrima is an endpoint: the program goes there as a job (a directory with
+# options.json and program.lbs), the result comes back (result.json and value.lbs) and
+# the value is read with the types that stayed here. This client is also the reference
+# endpoint, on engine Lambda: `LambdaMachine run --job DIR --result DIR`.
+notimes() { sed 's/"reduction-ms": [-0-9.e]*/"reduction-ms": T/; s/"wall-ms": [-0-9.e]*/"wall-ms": T/'; }
+
+# A job by hand at the reference endpoint: the result and the value as they are written.
+mkdir -p build/result
+$1 run --job job --result build/result
+notimes < build/result/result.json
+cat build/result/value.lbs
+
+# What an endpoint refuses: a key it does not know, another protocol, a profile it has not.
+mkdir -p build/job2
+for change in 's/"threads": 0,/"threads": 0, "engine": "fast",/' 's/"protocol": 1/"protocol": 2/' 's/"profile": ""/"profile": "fast"/'; do
+  sed "$change" job/options.json > build/job2/options.json; cp job/program.lbs build/job2/
+  rm -f build/result/*
+  $1 run --job build/job2 --result build/result
+  cat build/result/result.json
+done
+
+# The client: the value with its types, in a batch and in the REPL with the run's report.
+$1 -l ../../ -t -n Matrima --endpoint $1 Sum.lm
+printf ':l Sum.lm\n:n\n:e\n:p threads=2\n:p threads\n:p profile\n:q\n' | $1 -l ../../ -t -n Matrima --endpoint $1 | grep -v 'Execution time'
+# Doubles without a numeral travel as their bits.
+$1 -l ../../ -t -n Matrima --endpoint $1 ../roundtrip_prim_double/PrimDoubleIEEE.lm
+# An error of the program at run time: the reference endpoint knows only that the run ended.
+$1 -l ../../ -t -n Matrima --endpoint $1 Fails.lm 2> /dev/null
+echo "exit $?"
+# A profile the endpoint has not, and no endpoint at all.
+$1 -l ../../ -t -n Matrima --endpoint $1 --profile fast Sum.lm
+echo "exit $?"
+$1 -l ../../ -t -n Matrima --endpoint ./nowhere Sum.lm
+echo "exit $?"
+
+# The answers of another endpoint: it wants a module whole (the client loads again and
+# sends once more), it ended the run, the program failed with an error by name.
+REFERENCE=$1 CANNED=needs $1 -l ../../ -t -n Matrima --endpoint ./canned.sh Sum.lm
+CANNED=killed $1 -l ../../ -t -n Matrima --endpoint ./canned.sh Sum.lm
+echo "exit $?"
+CANNED=error $1 -l ../../ -t -n Matrima --endpoint ./canned.sh Sum.lm
+echo "exit $?"
+
+# An endpoint named by an https address is a service: the job goes there over HTTPS, with
+# the token of a file that only its owner can read. No service is reached here: what the
+# client says about the token's file, and when nothing answers.
+service="-l ../../ -t -n Matrima --endpoint https://127.0.0.1:9/v1 Sum.lm"
+MATRIMA_TOKEN=build/nothing $1 $service; echo "exit $?"
+printf 'not a token\n' > build/token; chmod 644 build/token
+MATRIMA_TOKEN=build/token $1 $service; echo "exit $?"
+chmod 600 build/token
+MATRIMA_TOKEN=build/token $1 $service; echo "exit $?"
+printf '%064d\n' 0 > build/token
+# (a run of a file sends its standard input with the job, read to its end, unless it is a terminal)
+MATRIMA_TOKEN=build/token $1 $service 2> /dev/null < /dev/null; echo "exit $?"
+# the same endpoint from the environment
+MATRIMA_ENDPOINT=https://127.0.0.1:9/v1 MATRIMA_TOKEN=build/token $1 -l ../../ -t -n Matrima Sum.lm 2> /dev/null < /dev/null; echo "exit $?"

@@ -1,0 +1,8 @@
+module PrimStringAppendCmp
+
+import Data.Bool
+
+main = { strAppend "" "a", strAppend "a" ""
+       , strAppend (strAppend "a" "b") "c", strAppend "a" (strAppend "b" "c")
+       , eqStr "ab" "ab", neStr "ab" "abc", ltStr "ab" "abc", leStr "ab" "ab"
+       , gtStr "abc" "ab", geStr "ab" "abc", ltStr "z" "é" }

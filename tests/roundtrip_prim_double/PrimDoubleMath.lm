@@ -1,0 +1,7 @@
+module PrimDoubleMath
+
+main = { sqrtDouble 2.25, sqrtDouble 2.0, sqrtDouble (subDouble 0.0 4.0)
+       , floorDouble 2.7, floorDouble (subDouble 0.0 2.7)
+       , ceilDouble 2.2, ceilDouble (subDouble 0.0 2.2)
+       , roundDouble 2.5, roundDouble 3.5, roundDouble (subDouble 0.0 2.5)
+       , truncDouble 2.7, truncDouble (subDouble 0.0 2.7) }

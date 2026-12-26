@@ -1,0 +1,17 @@
+package massimult-lsp
+
+brief       = "The language server of LambdaM"
+license     = "Apache-2.0"
+
+sourcedir   = "lsp"
+
+main        = LSP.App
+
+executable  = massimult-lsp
+
+depends     = massimult
+            , contrib
+            , network
+            , just-a-parser
+            , lsp-lib
+            , elab-util

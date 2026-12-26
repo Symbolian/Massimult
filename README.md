@@ -1,0 +1,69 @@
+# Massimult
+
+Massimult compiles LambdaM, a typed functional language, to LambdaBase, an untyped core
+language with explicit sums, products and cases.
+
+This repository holds
+
+- the LambdaM front end: parser, type checker, source transforms (`src/LambdaMachine`);
+- the translation to LambdaBase (`src/LambdaMachine/Compile`, `src/Massimult/Pipeline.idr`)
+  and the LambdaBase language itself: its terms, its text format `.lbs`, its loader
+  (`src/LambdaBase`);
+- a reference evaluator for LambdaBase (the engine `Lambda`);
+- the client `LambdaMachine` (`client`);
+- the language server (`lsp`);
+- the standard library (`LambdaM/StdLib`);
+- a backend for Idris 2 that writes LambdaBase (`idris_backend`).
+
+## Build
+
+The build needs [pack](https://github.com/stefan-hoeck/idris2-pack), which installs the
+Idris 2 compiler that `pack.toml` pins, a C compiler, GNU make and the headers of GNU
+readline.
+
+    pack --no-prompt build lambdamachine.ipkg     # build/exec/LambdaMachine
+    pack --no-prompt build massimult-lsp.ipkg     # build/exec/massimult-lsp
+
+## Use
+
+    build/exec/LambdaMachine -l . File.lm                 # the interactive mode with File.lm loaded; :h lists the commands
+    build/exec/LambdaMachine -l . -t File.lm              # the value of main, on engine Lambda
+    build/exec/LambdaMachine -l . --emitLB out File.lm    # out/<module>.lbs
+    build/exec/LambdaMachine -l . -t -n Matrima File.lm   # the value of main, on engine Matrima at an endpoint
+
+`-l` names the directory that holds `LambdaM/StdLib`; without it `$MASSIMULT_PATH` is
+taken, else the current directory. Either may name several directories, with `:` between
+(`;` on Windows): an import is looked for in each, in that order. The language server
+looks in its workspace first, then in the directories of `$MASSIMULT_PATH`.
+
+Engine Lambda is the reference evaluator inside this program. Engine Matrima is an endpoint: a
+program that takes a job (the options and the program as LambdaBase text) and gives a result
+(the value as a LambdaBase term and the figures of the run). It is found by `--endpoint`, else by
+`$MATRIMA_ENDPOINT`, else as `$MATRIMA_HOME/bin/matrima-job`, else as `matrima-job` on the search
+path. A name that begins with `https://` is a service: the job goes there over HTTPS (the program
+`curl`), with the token of the file `$MATRIMA_TOKEN` names, else of `~/.config/matrima/token`
+(`docs/client-manual`, section 6). This client is
+also the reference endpoint, on engine Lambda: `LambdaMachine run --job DIR --result DIR`
+(`tests/endpoint` shows a job and its result).
+A program on engine Matrima reads its standard input in the endpoint's process: at a terminal and
+with `-t File.lm < input` that is the input given; with commands piped into the interactive mode
+it is not, since those commands and the program's input would share one pipe.
+
+## Documents
+
+- `docs/client-manual.typ`: building, the options, the interactive mode, the two engines, the
+  job and its result;
+- `docs/lambdam-language-manual.typ`, `docs/lambdabase-language-manual.typ`: the two languages;
+- `docs/specs/typechecking-spec.typ`, `docs/specs/primitive-semantics-spec.typ`: their rules;
+- `docs/Idris2-to-LambdaBase.md`: the way from Idris 2; `docs/lambdabase-toolchain-concept.typ`:
+  the design of the `.lbs` loader.
+
+    sh docs/build.sh        # build/docs/*.pdf; needs typst
+
+## Tests
+
+    cd tests
+    pack --no-prompt build tests.ipkg
+    build/exec/runtests $(pwd)/../build/exec/LambdaMachine
+
+Licence: Apache-2.0, see `LICENSE`.

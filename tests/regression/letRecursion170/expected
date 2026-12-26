@@ -1,0 +1,10 @@
+
+{120, {5, "s"}}
+TypeError: ERROR LetClash.lm:9:17-9:22
+this literal is a Data.String.String, but is used as Num.Int.Int
+
+No compiler state found
+TypeError: ERROR LetEscape.lm:7:17-7:20
+this literal is a Data.String.String, but is used as Num.Int.Int
+
+No compiler state found

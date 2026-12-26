@@ -1,0 +1,15 @@
+LambdaMachine> WARNING Missing main function warning
+
+File.lm> Program: Module: __COMP__
+         Import: 
+         Decls: File.bar : a -> a
+                File.foo : a -> a
+                File.foo x = File.bar x
+                File.bar x = x
+         Module: File
+         Import: 
+         Decls: bar : a -> a
+                foo : a -> a
+                foo x = bar x
+                bar x = x
+File.lm> Bye for now!

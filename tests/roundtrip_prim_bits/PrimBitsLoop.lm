@@ -1,0 +1,13 @@
+module PrimBitsLoop
+
+import Data.Bool
+
+-- the bits set, one logical shift per step: 64 steps for -1
+popCount : Int -> Int
+popCount n = if eqInt n 0 then 0 else plusInt (andInt n 1) (popCount (ushiftRInt n 1))
+
+-- a partially applied bit operation as a value
+mask : Int -> Int
+mask = andInt 255
+
+main = { popCount (subInt 0 1), popCount 1023, mask 4660, xorInt (mask 4660) (mask 4660) }

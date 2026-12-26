@@ -1,0 +1,8 @@
+module PrimIntUsing
+
+-- The second opt-in entry point: `using | Int` resolves the literal before type
+-- inference, whereas an `x : Int` annotation resolves it after. Both must agree.
+
+using [ | Int]
+
+main = 7

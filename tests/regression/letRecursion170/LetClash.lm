@@ -1,0 +1,13 @@
+module LetClash
+
+import Data.Bool
+
+-- The clauses of one local function share one type: a String beside an Int is an error.
+f : Bool -> Int
+f b =
+  let g True = 1
+      g False = "two"
+  in g b
+
+main : Int
+main = f True

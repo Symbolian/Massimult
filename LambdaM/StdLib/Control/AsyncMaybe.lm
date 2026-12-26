@@ -1,0 +1,25 @@
+module Control.AsyncMaybe
+
+import Data.Maybe
+
+pure : a -> Async (Maybe a)
+pure x = Pure (Just x)
+
+bind : Async (Maybe a) -> (a -> Async (Maybe b)) -> Async (Maybe b)
+bind act f = Bind act $ \x.
+  case x of
+    Nothing => Pure Nothing
+    Just x => f x
+
+lift2 : (a -> b -> c) -> Async (Maybe a) -> Async (Maybe b) -> Async (Maybe c)
+lift2 f a b = Join (\x y. ap2 (Just f) x y) a b
+
+map : (a -> b) -> Async (Maybe a) -> Async (Maybe b)
+map f act = Map (\x . Data.Maybe.map f x) act
+
+guard : Bool -> Async (Maybe Unit)
+guard False = Pure Nothing
+guard True = Pure (Just {})
+
+fromAsync : Async a -> Async (Maybe a)
+fromAsync act = Map (\x. Just x) act

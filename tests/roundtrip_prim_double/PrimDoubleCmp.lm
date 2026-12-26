@@ -1,0 +1,14 @@
+module PrimDoubleCmp
+
+import Data.Bool
+
+nan : Double
+nan = divDouble 0.0 0.0
+
+nzero : Double
+nzero = mulDouble 0.0 -1.0
+
+main = { eqDouble 1.5 1.5, eqDouble 1.5 2.5, neDouble 1.5 2.5, ltDouble 1.5 2.5
+       , leDouble 1.5 1.5, gtDouble 2.5 1.5, geDouble 1.5 2.5
+       , ltDouble nan 1.0, gtDouble nan 1.0, eqDouble nan nan, neDouble nan nan
+       , eqDouble nzero 0.0 }

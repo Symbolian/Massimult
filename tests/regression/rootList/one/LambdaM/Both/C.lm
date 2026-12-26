@@ -1,0 +1,4 @@
+module Both.C
+
+both : Int
+both = 10

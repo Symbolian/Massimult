@@ -1,0 +1,9 @@
+module PrimArithOverflow
+
+wrapAdd : Int
+wrapAdd = plusInt 9223372036854775807 1
+
+wrapMul : Int
+wrapMul = mulInt 4294967296 4294967296
+
+main = plusInt wrapAdd wrapMul

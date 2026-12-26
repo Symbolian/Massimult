@@ -1,0 +1,8 @@
+module File
+
+bar : a -> a
+
+foo : a -> a
+foo x = bar x
+
+bar x = x

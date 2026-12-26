@@ -1,0 +1,10 @@
+module RootList
+
+import First.A
+import Second.B
+import Both.C
+
+-- The root path names two directories: First.A lies in the first only, Second.B in the
+-- second only, Both.C in both, where the first one wins: 1 + 2 + 10.
+main : Int
+main = plusInt (plusInt one two) both

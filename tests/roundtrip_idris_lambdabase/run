@@ -1,0 +1,62 @@
+# LambdaBase programs translated from Idris 2 by the lambda-base codegen
+# (idris_backend/named_ir_dump); regenerate them with
+# idris_backend/regen-lambdabase-tests.sh. There are no types to read the
+# answer back with: the constructors keep their Idris names.
+$1 -l ../../ -t -n Lambda OnePlusOne.lbs
+$1 -l ../../ -t -n Lambda LambdaBaseDemo.lbs
+# Idris's Euclidean div and mod (DivMod.idr: every sign, the extremes, `minBound div -1`,
+# variable and literal divisors), equal to the Chez backend's value; then a zero divisor,
+# which stops on Division by zero.
+$1 -l ../../ -t -n Lambda DivMod.lbs
+$1 -l ../../ -t -n Lambda DivZero.lbs 2>&1
+# Stream/Lazy, an indexed interpreter, a state monad over records, Vect.
+for example in Fibs Interp Label Matrix; do
+  $1 -l ../../ -t -n Lambda $example.lbs
+done
+# Integer and Nat past 2^63 (factorials, Euclidean div/mod with negative
+# operands, a constant case on 2^64), translated with --directive integer=exact.
+$1 -l ../../ -t -n Lambda BigInteger.lbs
+# Integer under --directive integer=checked: the 64-bit Int, every overflow an
+# error. In range up to its edges, then a product that just fits, one that just
+# does not, and a sum past the edge (stdin names the operation and its operand).
+for input in 'mul\n3037000499\n' 'mul\n3037000500\n' 'plus\n9223372036854775807\n'; do
+  printf "$input" | $1 -l ../../ -t -n Lambda IntegerChecked.lbs
+done
+# Large exact Integers cast to Double: rounded once, as Chez does.
+$1 -l ../../ -t -n Lambda BigDouble.lbs
+# Casts from String to a number (strToInt, strToDouble) and the strReverse
+# helper: the results must match Idris's own (Chez) casts.
+$1 -l ../../ -t -n Lambda StringCasts.lbs
+# negate on a Double, a zero's sign included, as Chez gives it.
+$1 -l ../../ -t -n Lambda DoubleNeg.lbs
+# Interface code: sum over Num, insertion sort over Ord (DictSpec with Idris's own
+# `%spec` copies), foldlM over Monad Maybe, a dot product over a Ring of our own, the
+# parameterised instances Ord (List Int) and Eq (Maybe Int), and a fold over a record
+# of functions that is no interface.
+for example in DictSum DictSort DictSpec DictFoldM DictDot DictNested RecordOps; do
+  $1 -l ../../ -t -n Lambda $example.lbs
+done
+# stdio: the effects in order, the last one included. Native Idris prints the same
+# lines for the same input; the last line of each run is the value of main.
+$1 -l ../../ -t -n Lambda StdioOrder.lbs < /dev/null
+$1 -l ../../ -t -n Lambda StdioEcho.lbs < stdio_in.txt
+$1 -l ../../ -t -n Lambda StdioRoutes.lbs < /dev/null
+$1 -l ../../ -t -n Lambda StdioUnsafe.lbs < stdio_in.txt
+$1 -l ../../ -t -n Lambda StdioRuntime.lbs < /dev/null
+$1 -l ../../ -t -n Lambda StdioDefault.lbs < /dev/null
+# stdout and then stderr alone: the golden file has only what reaches stdout
+$1 -l ../../ -t -n Lambda StdioStderr.lbs < /dev/null 2> /dev/null
+$1 -l ../../ -t -n Lambda StdioStderr.lbs < /dev/null 2>&1 > /dev/null
+# characters and System.File: getChar between getLines, files read and written, and the
+# four primitives under them on their own (PrimChars.lbs is written by hand)
+$1 -l ../../ -t -n Lambda StdioChars.lbs < chars_in.txt
+$1 -l ../../ -t -n Lambda FileOps.lbs < /dev/null
+$1 -l ../../ -t -n Lambda PrimChars.lbs < prim_chars_in.txt
+# Practical programs: numbers read with `cast`, `Debug.Trace` in pure code (where only
+# the order in `foldr` departs from native Idris: see Traced.idr), a StateT over IO
+# reading stdin to the end, and a word count through `words`, `pack` and `unpack`.
+$1 -l ../../ -t -n Lambda StdinNumbers.lbs < numbers_in.txt
+$1 -l ../../ -t -n Lambda Traced.lbs < /dev/null
+$1 -l ../../ -t -n Lambda LineStats.lbs < lines_in.txt
+$1 -l ../../ -t -n Lambda WordFreq.lbs < words_in.txt
+rm -f scratch_*.txt

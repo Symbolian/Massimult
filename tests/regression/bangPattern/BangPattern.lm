@@ -1,0 +1,12 @@
+module BangPattern
+
+import Num.Nat
+import Data.Maybe
+
+-- multiple bangs in a single expression: both are lifted to the enclosing do block
+addMaybes : Maybe Nat -> Maybe Nat -> Maybe Nat
+addMaybes a b = do
+  pure (plus !a !b)
+
+-- Nothing propagates as usual
+main = {addMaybes (Just 1) (Just 2), addMaybes Nothing (Just 0)}

@@ -1,0 +1,46 @@
+module Control.Socket
+
+import Control.PrimIO
+import Data.Bool
+import Data.Maybe
+
+-- Socket is a compiler builtin (Control.Socket.Socket): a TCP socket handle
+-- minted by listen/accept/connect, meaningless outside the evaluating
+-- process: where the engine runs, which is not the client's process for
+-- every engine (unlike stdio). accept/recvLine/
+-- recvAll block the reduction and cannot be aborted: within one world chain,
+-- order every recv after its matching send (recvAll after the peer's close)
+-- and keep unread in-flight bytes small.
+
+-- listen 0 binds an ephemeral port; the returned Int is the actual port.
+listen : Int -> IO {Socket, Int}
+listen port = MkIO (\w. case prim_sockListen port w of
+                          {s, p, w'} => MkIORes {s, p} w')
+
+-- Blocks until a connection is pending on the listener.
+accept : Socket -> IO Socket
+accept l = MkIO (\w. case prim_sockAccept l w of
+                       {s, w'} => MkIORes s w')
+
+connect : String -> Int -> IO Socket
+connect host port = MkIO (\w. case prim_sockConnect host port w of
+                                {s, w'} => MkIORes s w')
+
+-- The empty send is a no-op on every engine.
+send : Socket -> String -> IO Unit
+send s str = MkIO (\w. MkIORes {} (prim_sockSend s str w))
+
+-- Nothing = the peer closed with no bytes pending (readLine's discipline).
+recvLine : Socket -> IO (Maybe String)
+recvLine s = MkIO (\w. case prim_sockRecvLine s w of
+                         {eof, str, w'} => if eqInt eof 1
+                                             then MkIORes Nothing w'
+                                             else MkIORes (Just str) w')
+
+-- Everything until the peer closes (the 524272-byte string ceiling applies).
+recvAll : Socket -> IO String
+recvAll s = MkIO (\w. case prim_sockRecvAll s w of
+                        {str, w'} => MkIORes str w')
+
+close : Socket -> IO Unit
+close s = MkIO (\w. MkIORes {} (prim_sockClose s w))

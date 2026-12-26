@@ -1,0 +1,4 @@
+module File
+
+-- Only \\ \" \n \t are valid escapes: \q must not parse.
+main = "a\qb"

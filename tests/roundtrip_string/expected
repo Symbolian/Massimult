@@ -1,0 +1,2 @@
+
+{5, True, False, Just 233, Nothing, Nothing, "bc", "ab", "c", [104, 233], "h\233", "bcd", "\233ba", "abc", "a, b, c", "ababab", "", True, False, True, False, LT, EQ, GT, Just "one", Nothing, ["a", "b", "\233"], ["one", "two", "three"]}

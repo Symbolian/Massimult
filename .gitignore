@@ -1,0 +1,6 @@
+build/
+*.ttc
+*.ttm
+output
+output.new
+idris_backend/dump/

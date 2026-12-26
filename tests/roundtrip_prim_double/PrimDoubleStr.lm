@@ -1,0 +1,13 @@
+module PrimDoubleStr
+
+import Data.Bool
+
+main = { doubleToStr 1500.0, doubleToStr 1.0e9, doubleToStr 9999999999.0, doubleToStr 1.23e10
+       , doubleToStr 0.001, doubleToStr 1.0e-4, doubleToStr (divDouble 1.0 3.0)
+       , doubleToStr (divDouble 1.0 0.0), doubleToStr (divDouble 0.0 0.0)
+       , doubleToStr (mulDouble (subDouble 0.0 1.0) 0.0), doubleToStr 5.0e-324
+       , strToDouble "2.5", strToDouble "-1.25e2", strToDouble "007.5", strToDouble "+inf.0"
+       , eqDouble (strToDouble (doubleToStr 0.1)) 0.1
+       , eqDouble (strToDouble (doubleToStr 12345.6789)) 12345.6789
+       , eqDouble (strToDouble (doubleToStr 5.0e-324)) 5.0e-324
+       , strToDouble "5e-324|1" }

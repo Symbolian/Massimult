@@ -1,0 +1,16 @@
+module BangPatternDoNested
+
+import Num.Nat
+import Data.Maybe
+
+-- !a is lifted to the outer do block, !b is lifted to the inner do block
+test : Maybe Nat -> Maybe Nat -> Maybe Nat
+test a b = do
+  x <- pure !a
+  do
+    pure (plus x !b)
+
+main = { test (Just 1) (Just 2)
+       , test Nothing (Just 0)
+       , test (Just 0) Nothing
+       }

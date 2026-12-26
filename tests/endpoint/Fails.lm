@@ -1,0 +1,4 @@
+module Fails
+
+main : Int
+main = quotInt 1 (subInt 2 2)

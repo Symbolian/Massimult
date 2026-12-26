@@ -1,0 +1,58 @@
+module Data.Stream
+
+import Num.BinNat
+import Data.List
+
+-- Infinite list: the tail is `Lazy`, built when a consumer forces it, so a
+-- stream is a cell plus one suspended step (constructor payloads are strict).
+data Stream a = ConsI a (Lazy (Stream a))
+
+headS : Stream a -> a
+headS (ConsI x xs) = x
+
+tailS : Stream a -> Stream a
+tailS (ConsI x xs) = Force xs
+
+dropS : BinNat -> Stream a -> Stream a
+dropS Zero' xs = xs
+dropS (Pos' n) (ConsI x xs) = dropS (pred (Pos' n)) (Force xs)
+
+mapS : (a -> b) -> Stream a -> Stream b
+mapS f (ConsI x xs) = ConsI (f x) (Delay (mapS f (Force xs)))
+
+-- Returns a list with the first n elements of a stream
+takeStream : BinNat -> Stream a -> [a]
+takeStream Zero' (ConsI x y) = Nil
+takeStream (Pos' n) (ConsI x y) = Cons x (takeStream (pred (Pos' n)) (Force y))
+
+appendS : [a] -> Stream a -> Stream a
+appendS Nil aas = aas
+appendS (Cons a as) aas = ConsI a (Delay (appendS as aas))
+
+iterate : (a -> a) -> a -> Stream a
+iterate f a = ConsI a (Delay (iterate f (f a)))
+
+repeatS : a -> Stream a
+repeatS x = iterate (\x . x) x
+
+-- The recursive tail is Lazy: as a plain argument Matrima would build it first.
+appendL : [a] -> Lazy (Stream a) -> Stream a
+appendL Nil aas = Force aas
+appendL (Cons a as) aas = ConsI a (Delay (appendL as aas))
+
+cycle : [a] -> Stream a
+cycle as = appendL as (Delay (cycle as))
+
+index : BinNat -> Stream a -> a
+index Zero' (ConsI a as) = a
+index (Pos' n) (ConsI a as) = index (pred (Pos' n)) (Force as)
+
+interleaveS : Stream a -> Stream a -> Stream a
+interleaveS (ConsI a as) (ConsI b bs) =
+  ConsI a (Delay (ConsI b (Delay (interleaveS (Force as) (Force bs)))))
+
+diag : Stream (Stream a) -> Stream a
+diag (ConsI (ConsI a as) aas) = ConsI a (Delay (diag (mapS tailS (Force aas))))
+
+zipWithS : (a -> b -> c) -> Stream a -> Stream b -> Stream c
+zipWithS f (ConsI a as) (ConsI b bs) = ConsI (f a b) (Delay (zipWithS f (Force as) (Force bs)))

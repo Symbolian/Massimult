@@ -1,0 +1,12 @@
+module PrimStringPar
+
+import Num.Nat
+import Data.Bool
+
+rep : Nat -> String -> String
+rep Z acc = acc
+rep (S n) acc = rep n (strAppend acc "ab")
+
+-- String results of compound operands, appended and compared.
+main = { strLength (strAppend (rep 100 "") (rep 150 ""))
+       , eqStr (rep 50 "") (rep 50 "") }

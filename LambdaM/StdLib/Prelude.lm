@@ -1,0 +1,15 @@
+module Prelude
+
+id : a -> a
+id x = x
+
+const : a -> b -> a
+const x _ = x
+
+-- | The flip function takes a function and returns a new function
+-- that has the order of its first two arguments reversed.
+flip : (a -> b -> c) -> b -> a -> c
+flip f b a = f a b
+
+compose : (b -> c) -> (a -> b) -> a -> c
+compose f g x = f (g x)

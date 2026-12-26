@@ -1,0 +1,12 @@
+module PrimDouble
+
+annotated : Double
+annotated = 3.14
+
+expo : Double
+expo = 1.5e3
+
+neg : Double
+neg = -2.5
+
+main = {annotated, expo, neg, plusDouble 1.5 2.25, divDouble 1.0 3.0, intToDouble 7, doubleToInt 2.7}
