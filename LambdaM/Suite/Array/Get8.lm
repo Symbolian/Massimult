@@ -1,0 +1,16 @@
+-- Example: arrays: the last element of an array of 8 read 100000 times.
+-- Engine: Matrima (arrays)
+module Suite.Array.Get8
+
+import Data.Bool
+
+loop : Array Int -> Int -> Int -> Int -> Int
+loop a last i acc = if eqInt i 0 then acc else loop a last (subInt i 1) (plusInt acc (tupleGet a last))
+
+run : Int -> Int -> Int
+run n reads =
+  let a = tupleNew n 1 in
+  loop a (subInt n 1) reads 0
+
+main : Int
+main = run 8 100000

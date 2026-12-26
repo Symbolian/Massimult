@@ -1,0 +1,31 @@
+-- Example: the same through a bounded channel of 64 permits: the producer waits when it is 64 messages ahead.
+-- Engine: Matrima (processes)
+module Suite.Process.ManyMessagesBounded100000
+
+import Control.PrimIO
+import Control.Process
+import Control.Process.Sync
+import Data.Bool
+import Data.Maybe
+
+using [ | Int]
+
+produce : BChan (Maybe Int) -> Int -> Int -> IO Unit
+produce b i n = case gtInt i n of
+  True => writeBChan b Nothing
+  False => do
+    writeBChan b (Just i)
+    produce b (plusInt i 1) n
+
+consume : BChan (Maybe Int) -> Int -> IO Int
+consume b acc = do
+  m <- readBChan b
+  case m of
+    Nothing => pure acc
+    Just x => consume b (plusInt acc x)
+
+main : IO Int
+main = do
+  b <- newBChan 64
+  spawn (produce b 1 100000)
+  consume b 0

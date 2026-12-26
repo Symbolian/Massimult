@@ -1,0 +1,42 @@
+-- Example: 100000 references made and kept in a mutable array, each written once more, then summed.
+-- Engine: Matrima (references)
+module Suite.IORef.ManyRefs100000
+
+import Control.PrimIO
+import Data.Bool
+import Data.IOArray
+import Data.IORef
+
+using [ | Int]
+
+make : IOArray (IORef Int) -> Int -> Int -> IO Unit
+make a i n = case geInt i n of
+  True => pure {}
+  False => do
+    r <- newIORef i
+    writeArray a i r
+    make a (plusInt i 1) n
+
+bump : IOArray (IORef Int) -> Int -> Int -> IO Unit
+bump a i n = case geInt i n of
+  True => pure {}
+  False => do
+    r <- readArray a i
+    modifyIORef' r (\x. plusInt x 1)
+    bump a (plusInt i 1) n
+
+total : IOArray (IORef Int) -> Int -> Int -> Int -> IO Int
+total a i n acc = case geInt i n of
+  True => pure acc
+  False => do
+    r <- readArray a i
+    x <- readIORef r
+    total a (plusInt i 1) n (plusInt acc x)
+
+main : IO Int
+main = do
+  dummy <- newIORef 0
+  a <- newArray 100000 dummy
+  make a 0 100000
+  bump a 0 100000
+  total a 0 100000 0

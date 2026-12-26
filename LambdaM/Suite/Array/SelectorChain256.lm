@@ -1,0 +1,14 @@
+-- Example: arrays: an array of 256 made by tupleNew, every element read once.
+-- Engine: Matrima (arrays)
+module Suite.Array.SelectorChain256
+
+import Data.Bool
+
+sumFrom : Array Int -> Int -> Int -> Int -> Int
+sumFrom a n i acc = if geInt i n then acc else sumFrom a n (plusInt i 1) (plusInt acc (tupleGet a i))
+
+run : Int -> Int
+run n = sumFrom (tupleNew n 1) n 0 0
+
+main : Int
+main = run 256

@@ -1,0 +1,38 @@
+-- Example: a hash table with chaining, its 16384 buckets in a mutable array (Data.IOArray): 10000 inserts, then 10000 lookups, the found values summed.
+-- Engine: Matrima (mutable arrays)
+module Suite.IOArray.HashTableIO10000
+
+import Control.PrimIO
+import Data.Bool
+import Data.List
+import Data.IOArray
+import Suite.IOArray.HashCommon
+
+using [ | Int]
+
+insertLoop : IOArray [{Int, Int}] -> Int -> Int -> Int -> Int -> IO Unit
+insertLoop t size x i n = case geInt i n of
+  True => pure {}
+  False => do
+    let k = keyOf x n
+    let b = hash k size
+    xs <- readArray t b
+    writeArray t b (insertBucket k (valueOf k) xs)
+    insertLoop t size (lcg x) (plusInt i 1) n
+
+lookupLoop : IOArray [{Int, Int}] -> Int -> Int -> Int -> Int -> Int -> IO Int
+lookupLoop t size x i n acc = case geInt i n of
+  True => pure acc
+  False => do
+    let k = keyOf x n
+    xs <- readArray t (hash k size)
+    lookupLoop t size (lcg x) (plusInt i 1) n (plusInt acc (lookupBucket k xs))
+
+run : Int -> Int -> IO Int
+run size n = do
+  t <- newArray size []
+  insertLoop t size 1 0 n
+  lookupLoop t size 3 0 n 0
+
+main : IO Int
+main = run 16384 10000

@@ -1,0 +1,11 @@
+-- Example: the pure twin of Pipeline3_10000: the composed fold.
+-- Engine: Lambda
+module Suite.Process.PipelineFold3_10000
+
+import Data.List
+import Suite.Process.Work
+
+using [ | Int]
+
+main : Int
+main = sumList (filter (\x. eqInt (modInt x 2) 1) (map (\x. mulInt x x) (range 1 10001)))

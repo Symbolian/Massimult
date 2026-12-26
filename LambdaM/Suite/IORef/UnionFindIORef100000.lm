@@ -1,0 +1,71 @@
+-- Example: union-find over 100000 elements with path halving, each element a reference to its parent; then the number of roots.
+-- Engine: Matrima (references)
+module Suite.IORef.UnionFindIORef100000
+
+import Control.PrimIO
+import Data.Bool
+import Data.IOArray
+import Data.IORef
+
+using [ | Int]
+
+lcg : Int -> Int
+lcg x = modInt (plusInt (mulInt x 1103515245) 12345) 2147483648
+
+pick : Int -> Int -> Int
+pick x n = modInt (quotInt x 65536) n
+
+init : IOArray (IORef Int) -> Int -> Int -> IO Unit
+init a i n = case geInt i n of
+  True => pure {}
+  False => do
+    r <- newIORef i
+    writeArray a i r
+    init a (plusInt i 1) n
+
+-- the root of i, halving the path on the way
+find : IOArray (IORef Int) -> Int -> IO Int
+find a i = do
+  r <- readArray a i
+  p <- readIORef r
+  case eqInt p i of
+    True => pure i
+    False => do
+      rp <- readArray a p
+      gp <- readIORef rp
+      writeIORef r gp
+      find a gp
+
+unions : IOArray (IORef Int) -> Int -> Int -> Int -> IO Unit
+unions a x i n = case geInt i n of
+  True => pure {}
+  False => do
+    let u = pick x n
+    let x2 = lcg x
+    let v = pick x2 n
+    ru <- find a u
+    rv <- find a v
+    case eqInt ru rv of
+      True => pure {}
+      False => do
+        r <- readArray a ru
+        writeIORef r rv
+    unions a (lcg x2) (plusInt i 1) n
+
+roots : IOArray (IORef Int) -> Int -> Int -> Int -> IO Int
+roots a i n acc = case geInt i n of
+  True => pure acc
+  False => do
+    r <- readArray a i
+    p <- readIORef r
+    roots a (plusInt i 1) n (case eqInt p i of
+                               True => plusInt acc 1
+                               False => acc)
+
+main : IO Int
+main = do
+  dummy <- newIORef 0
+  a <- newArray 100000 dummy
+  init a 0 100000
+  unions a 1 0 100000
+  roots a 0 100000 0

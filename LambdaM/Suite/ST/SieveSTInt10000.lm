@@ -1,0 +1,36 @@
+-- Example: the primes below 10000 counted in a flag array inside runST.
+-- Engine: Matrima (regions)
+module Suite.ST.SieveSTInt10000
+
+import Data.Bool
+import Data.List
+import Data.STArray
+
+using [ | Int]
+
+crossOut : STArray s Bool -> Int -> Int -> Int -> ST s Unit
+crossOut flags j step n = case geInt j n of
+  True => pure {}
+  False => do
+    writeSTArray flags j False
+    crossOut flags (plusInt j step) step n
+
+strike : STArray s Bool -> Int -> Int -> ST s Unit
+strike flags n i = do
+  isPrime <- readSTArray flags i
+  case isPrime of
+    True => crossOut flags (mulInt i i) i n
+    False => pure {}
+
+countSieve : Int -> ST s Int
+countSieve n = do
+  flags <- newSTArray n True
+  writeSTArray flags 0 False
+  writeSTArray flags 1 False
+  forRangeST_ 2 n (strike flags n)
+  foldSTArrayM (\c. \b. pure (case b of
+                                 True => plusInt c 1
+                                 False => c)) 0 flags
+
+main : Int
+main = runST (countSieve 10000)

@@ -1,0 +1,15 @@
+-- Example: the 256 sorts of ParMapProc256 summed in a tree whose two halves are independent work.
+-- Engine: Lambda
+module Suite.Process.ParMapTree256
+
+import Suite.Process.Work
+
+using [ | Int]
+
+tree : Int -> Int -> Int
+tree lo hi = case leInt (subInt hi lo) 1 of
+  True => work lo
+  False => plusInt (tree lo (quotInt (plusInt lo hi) 2)) (tree (quotInt (plusInt lo hi) 2) hi)
+
+main : Int
+main = tree 0 256

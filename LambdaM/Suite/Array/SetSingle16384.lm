@@ -1,0 +1,14 @@
+-- Example: arrays: 10000 single elements set in an array of 16384.
+-- Engine: Matrima (arrays)
+module Suite.Array.SetSingle16384
+
+import Data.Bool
+
+loop : Int -> Int -> Int -> Array Int -> Array Int
+loop i sets n a = if eqInt i sets then a else loop (plusInt i 1) sets n (tupleSet a (modInt i n) i)
+
+run : Int -> Int -> Int
+run n sets = tupleGet (loop 0 sets n (tupleNew n 1)) 0
+
+main : Int
+main = run 16384 10000

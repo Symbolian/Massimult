@@ -1,0 +1,21 @@
+-- Example: a mutable array of 16384 (Data.IOArray): the last slot read 100000 times in the IO monad.
+-- Engine: Matrima (mutable arrays)
+module Suite.IOArray.ReadLoopIO16384
+
+import Control.PrimIO
+import Data.Bool
+import Data.IOArray
+
+using [ | Int]
+
+loop : IOArray Int -> Int -> Int -> Int -> IO Int
+loop a last i acc = case eqInt i 0 of
+  True => pure acc
+  False => do
+    x <- readArray a last
+    loop a last (subInt i 1) (plusInt acc x)
+
+main : IO Int
+main = do
+  a <- newArray 16384 1
+  loop a 16383 100000 0

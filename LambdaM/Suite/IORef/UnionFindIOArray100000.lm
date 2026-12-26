@@ -1,0 +1,55 @@
+-- Example: union-find over 100000 elements with path halving, the parents in one mutable array.
+-- Engine: Matrima (mutable arrays)
+module Suite.IORef.UnionFindIOArray100000
+
+import Control.PrimIO
+import Data.Bool
+import Data.IOArray
+
+using [ | Int]
+
+lcg : Int -> Int
+lcg x = modInt (plusInt (mulInt x 1103515245) 12345) 2147483648
+
+pick : Int -> Int -> Int
+pick x n = modInt (quotInt x 65536) n
+
+find : IOArray Int -> Int -> IO Int
+find a i = do
+  p <- readArray a i
+  case eqInt p i of
+    True => pure i
+    False => do
+      gp <- readArray a p
+      writeArray a i gp
+      find a gp
+
+unions : IOArray Int -> Int -> Int -> Int -> IO Unit
+unions a x i n = case geInt i n of
+  True => pure {}
+  False => do
+    let u = pick x n
+    let x2 = lcg x
+    let v = pick x2 n
+    ru <- find a u
+    rv <- find a v
+    case eqInt ru rv of
+      True => pure {}
+      False => writeArray a ru rv
+    unions a (lcg x2) (plusInt i 1) n
+
+roots : IOArray Int -> Int -> Int -> Int -> IO Int
+roots a i n acc = case geInt i n of
+  True => pure acc
+  False => do
+    p <- readArray a i
+    roots a (plusInt i 1) n (case eqInt p i of
+                               True => plusInt acc 1
+                               False => acc)
+
+main : IO Int
+main = do
+  a <- newArray 100000 0
+  forRange_ 0 100000 (\i. writeArray a i i)
+  unions a 1 0 100000
+  roots a 0 100000 0

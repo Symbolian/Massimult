@@ -1,0 +1,22 @@
+-- Example: arrays: 1000 copies of half an array of 16 into another, by tupleSetRange.
+-- Engine: Matrima (arrays)
+module Suite.Array.SetRange16
+
+import Data.Bool
+
+sumFrom : Array Int -> Int -> Int -> Int -> Int
+sumFrom a n i acc = if geInt i n then acc else sumFrom a n (plusInt i 1) (plusInt acc (tupleGet a i))
+
+loop : Int -> Int -> Int -> Array Int -> Array Int -> Array Int
+loop i copies h src dst =
+  if eqInt i copies
+    then dst
+    else loop (plusInt i 1) copies h src (tupleSetRange dst (mulInt (modInt i 2) h) src 0 h)
+
+run : Int -> Int -> Int
+run n copies =
+  let h = quotInt n 2 in
+  sumFrom (loop 0 copies h (tupleNew n 2) (tupleNew n 1)) n 0 0
+
+main : Int
+main = run 16 1000

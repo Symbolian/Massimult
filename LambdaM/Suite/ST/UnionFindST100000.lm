@@ -1,0 +1,56 @@
+-- Example: union-find over 100000 elements in one region, the parents in an STArray.
+-- Engine: Matrima (regions)
+module Suite.ST.UnionFindST100000
+
+import Data.Bool
+import Data.STArray
+
+using [ | Int]
+
+lcg : Int -> Int
+lcg x = modInt (plusInt (mulInt x 1103515245) 12345) 2147483648
+
+pick : Int -> Int -> Int
+pick x n = modInt (quotInt x 65536) n
+
+find : STArray s Int -> Int -> ST s Int
+find a i = do
+  p <- readSTArray a i
+  case eqInt p i of
+    True => pure i
+    False => do
+      gp <- readSTArray a p
+      writeSTArray a i gp
+      find a gp
+
+unions : STArray s Int -> Int -> Int -> Int -> ST s Unit
+unions a x i n = case geInt i n of
+  True => pure {}
+  False => do
+    let u = pick x n
+    let x2 = lcg x
+    let v = pick x2 n
+    ru <- find a u
+    rv <- find a v
+    case eqInt ru rv of
+      True => pure {}
+      False => writeSTArray a ru rv
+    unions a (lcg x2) (plusInt i 1) n
+
+roots : STArray s Int -> Int -> Int -> Int -> ST s Int
+roots a i n acc = case geInt i n of
+  True => pure acc
+  False => do
+    p <- readSTArray a i
+    roots a (plusInt i 1) n (case eqInt p i of
+                               True => plusInt acc 1
+                               False => acc)
+
+solve : Int -> ST s Int
+solve n = do
+  a <- generateSTArray n (\i. pure i)
+  unions a 1 0 n
+  roots a 0 n 0
+
+main : Int
+main = runST (solve 100000)

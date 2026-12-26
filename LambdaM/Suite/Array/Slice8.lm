@@ -1,0 +1,19 @@
+-- Example: arrays: 1000 slices of half an array of 8.
+-- Engine: Matrima (arrays)
+module Suite.Array.Slice8
+
+import Data.Bool
+
+loop : Array Int -> Int -> Int -> Int -> Int
+loop a h i acc =
+  if eqInt i 0
+    then acc
+    else loop a h (subInt i 1) (plusInt acc (tupleLength (tupleSlice a (mulInt (modInt i 2) h) h)))
+
+run : Int -> Int -> Int
+run n slices =
+  let a = tupleNew n 1 in
+  loop a (quotInt n 2) slices 0
+
+main : Int
+main = run 8 1000

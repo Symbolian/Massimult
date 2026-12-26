@@ -1,0 +1,32 @@
+-- Example: two processes and two channels: 10000 round trips.
+-- Engine: Matrima (processes)
+module Suite.Process.PingPong10000
+
+import Control.PrimIO
+import Control.Process
+import Data.Bool
+
+using [ | Int]
+
+ponger : Chan Int -> Chan Int -> Int -> IO Unit
+ponger inp out n = case eqInt n 0 of
+  True => pure {}
+  False => do
+    k <- readChan inp
+    writeChan out (plusInt k 1)
+    ponger inp out (subInt n 1)
+
+pinger : Chan Int -> Chan Int -> Int -> Int -> IO Int
+pinger out inp n k = case eqInt n 0 of
+  True => pure k
+  False => do
+    writeChan out k
+    k' <- readChan inp
+    pinger out inp (subInt n 1) k'
+
+main : IO Int
+main = do
+  ping <- newChan
+  pong <- newChan
+  spawn (ponger ping pong 10000)
+  pinger ping pong 10000 0

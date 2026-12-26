@@ -15,6 +15,42 @@ LambdaM/Alg/ShortestPathSeq.lm: loads
 LambdaM/Alg/Sieve.lm: loads
 LambdaM/Alg/SievePar.lm: loads
 LambdaM/Suite/AppendStr200.lm: status 0, 3065087771 5, value 400
+LambdaM/Suite/Array/Get1024.lm: compiles
+LambdaM/Suite/Array/Get16.lm: compiles
+LambdaM/Suite/Array/Get16384.lm: compiles
+LambdaM/Suite/Array/Get256.lm: compiles
+LambdaM/Suite/Array/Get64.lm: compiles
+LambdaM/Suite/Array/Get8.lm: compiles
+LambdaM/Suite/Array/ReadLoop1024.lm: compiles
+LambdaM/Suite/Array/ReadLoop16.lm: compiles
+LambdaM/Suite/Array/ReadLoop16384.lm: compiles
+LambdaM/Suite/Array/ReadLoop256.lm: compiles
+LambdaM/Suite/Array/ReadLoop64.lm: compiles
+LambdaM/Suite/Array/ReadLoop8.lm: compiles
+LambdaM/Suite/Array/SelectorChain1024.lm: compiles
+LambdaM/Suite/Array/SelectorChain16.lm: compiles
+LambdaM/Suite/Array/SelectorChain16384.lm: compiles
+LambdaM/Suite/Array/SelectorChain256.lm: compiles
+LambdaM/Suite/Array/SelectorChain64.lm: compiles
+LambdaM/Suite/Array/SelectorChain8.lm: compiles
+LambdaM/Suite/Array/SetRange1024.lm: compiles
+LambdaM/Suite/Array/SetRange16.lm: compiles
+LambdaM/Suite/Array/SetRange16384.lm: compiles
+LambdaM/Suite/Array/SetRange256.lm: compiles
+LambdaM/Suite/Array/SetRange64.lm: compiles
+LambdaM/Suite/Array/SetRange8.lm: compiles
+LambdaM/Suite/Array/SetSingle1024.lm: compiles
+LambdaM/Suite/Array/SetSingle16.lm: compiles
+LambdaM/Suite/Array/SetSingle16384.lm: compiles
+LambdaM/Suite/Array/SetSingle256.lm: compiles
+LambdaM/Suite/Array/SetSingle64.lm: compiles
+LambdaM/Suite/Array/SetSingle8.lm: compiles
+LambdaM/Suite/Array/Slice1024.lm: compiles
+LambdaM/Suite/Array/Slice16.lm: compiles
+LambdaM/Suite/Array/Slice16384.lm: compiles
+LambdaM/Suite/Array/Slice256.lm: compiles
+LambdaM/Suite/Array/Slice64.lm: compiles
+LambdaM/Suite/Array/Slice8.lm: compiles
 LambdaM/Suite/DropStr200.lm: status 0, 3065087771 5, value 400
 LambdaM/Suite/FacDouble20.lm: status 0, 1102114598 21, value 2.43290200817664e18
 LambdaM/Suite/FacInt20.lm: status 0, 3009914906 21, value 2432902008176640000
@@ -24,7 +60,29 @@ LambdaM/Suite/Fib10.lm: status 0, 2297587593 4, value 55
 LambdaM/Suite/FibDouble10.lm: status 0, 2548217528 6, value 55.0
 LambdaM/Suite/FibInt10.lm: status 0, 2297587593 4, value 55
 LambdaM/Suite/FibPar.lm: status 0, 3951335411 8, value 196418
+LambdaM/Suite/IOArray/HashCommon.lm: loads
+LambdaM/Suite/IOArray/HashTableIO10000.lm: compiles
+LambdaM/Suite/IOArray/HashTableIO100000.lm: compiles
+LambdaM/Suite/IOArray/HashTableMap10000.lm: status 0, 4088919038 9, value 1290390
+LambdaM/Suite/IOArray/HashTableMap100000.lm: compiles
+LambdaM/Suite/IOArray/ReadLoopIO16384.lm: compiles
+LambdaM/Suite/IORef/CounterIORef1000000.lm: compiles
+LambdaM/Suite/IORef/CounterPure1000000.lm: status 0, 2248864695 9, value 1000000
+LambdaM/Suite/IORef/ManyRefs100000.lm: compiles
+LambdaM/Suite/IORef/UnionFindIOArray100000.lm: compiles
+LambdaM/Suite/IORef/UnionFindIORef100000.lm: compiles
 LambdaM/Suite/PlusInt99.lm: status 0, 4094297488 5, value 198
+LambdaM/Suite/Process/ManyMessages100000.lm: compiles
+LambdaM/Suite/Process/ManyMessagesBounded100000.lm: compiles
+LambdaM/Suite/Process/ParMapProc256.lm: compiles
+LambdaM/Suite/Process/ParMapTree256.lm: status 0, 1025711656 6, value 9026
+LambdaM/Suite/Process/PingPong1000.lm: compiles
+LambdaM/Suite/Process/PingPong10000.lm: compiles
+LambdaM/Suite/Process/Pipeline3_10000.lm: compiles
+LambdaM/Suite/Process/Pipeline6_10000.lm: compiles
+LambdaM/Suite/Process/PipelineFold3_10000.lm: status 0, 1527692737 14, value 166666665000
+LambdaM/Suite/Process/PipelineFold6_10000.lm: status 0, 4248288327 14, value 333333340000
+LambdaM/Suite/Process/Work.lm: loads
 LambdaM/Suite/Quicksort50.lm: status 0, 1836592989 193, value [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 
 LambdaM/Suite/Quicksort500.lm: status 0, 958918209 2409, value [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 
 LambdaM/Suite/QuicksortAcc4000.lm: status 0, 805822533 22982, value [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 
@@ -32,6 +90,9 @@ LambdaM/Suite/QuicksortAccPar4000.lm: status 0, 805822533 22982, value [1, 2, 3,
 LambdaM/Suite/QuicksortPar.lm: status 0, 1561032098 357, value [1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4,
 LambdaM/Suite/QuicksortPar4000.lm: status 0, 805822533 22982, value [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 
 LambdaM/Suite/QuicksortPar700.lm: status 0, 3339915768 3467, value [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 
+LambdaM/Suite/ST/ManyRegions10000.lm: compiles
+LambdaM/Suite/ST/SieveSTInt10000.lm: compiles
+LambdaM/Suite/ST/UnionFindST100000.lm: compiles
 LambdaM/Suite/ScanStr200.lm: status 0, 4040995562 7, value 39000
 LambdaM/Suite/ShortestPathMesh.lm: status 0, 3326469009 8, value Just 2
 LambdaM/Suite/ShortestPathMesh8.lm: status 0, 3326469009 8, value Just 2

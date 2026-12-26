@@ -1,0 +1,46 @@
+-- Example: a pipeline of processes: a source of 1..10000, a map (the square), a filter (the odd ones) and a sum.
+-- Engine: Matrima (processes)
+module Suite.Process.Pipeline3_10000
+
+import Control.PrimIO
+import Control.Process
+import Control.Process.Pool
+import Data.Bool
+import Data.Maybe
+
+using [ | Int]
+
+source : Chan (Maybe Int) -> Int -> Int -> IO Unit
+source c i n = case gtInt i n of
+  True => writeChan c Nothing
+  False => do
+    writeChan c (Just i)
+    source c (plusInt i 1) n
+
+filterBy : (Int -> Bool) -> Chan (Maybe Int) -> Chan (Maybe Int) -> IO Unit
+filterBy p inp out = do
+  m <- readChan inp
+  case m of
+    Nothing => writeChan out Nothing
+    Just x => do
+      case p x of
+        True => writeChan out (Just x)
+        False => pure {}
+      filterBy p inp out
+
+sumAll : Chan (Maybe Int) -> Int -> IO Int
+sumAll c acc = do
+  m <- readChan c
+  case m of
+    Nothing => pure acc
+    Just x => sumAll c (plusInt acc x)
+
+main : IO Int
+main = do
+  a <- newChan
+  b <- newChan
+  c <- newChan
+  spawn (source a 1 10000)
+  spawn (stage (\x. mulInt x x) a b)
+  spawn (filterBy (\x. eqInt (modInt x 2) 1) b c)
+  sumAll c 0

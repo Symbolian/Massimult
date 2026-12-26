@@ -1,0 +1,19 @@
+-- Example: arrays: every element of an array of 16 read, in 100 passes.
+-- Engine: Matrima (arrays)
+module Suite.Array.ReadLoop16
+
+import Data.Bool
+
+sumFrom : Array Int -> Int -> Int -> Int -> Int
+sumFrom a n i acc = if geInt i n then acc else sumFrom a n (plusInt i 1) (plusInt acc (tupleGet a i))
+
+outer : Array Int -> Int -> Int -> Int -> Int
+outer a n r acc = if eqInt r 0 then acc else outer a n (subInt r 1) (plusInt acc (sumFrom a n 0 0))
+
+run : Int -> Int -> Int
+run n rounds =
+  let a = tupleNew n 1 in
+  outer a n rounds 0
+
+main : Int
+main = run 16 100

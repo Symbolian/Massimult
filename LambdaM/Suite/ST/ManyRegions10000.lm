@@ -1,0 +1,27 @@
+-- Example: 10000 regions of mutable state (runST), each with an array of four slots and a reference.
+-- Engine: Matrima (regions)
+module Suite.ST.ManyRegions10000
+
+import Data.Bool
+import Data.STArray
+import Data.STRef
+
+using [ | Int]
+
+region : Int -> Int
+region i = runST (do
+  a <- newSTArray 4 i
+  r <- newSTRef i
+  writeSTArray a 1 (plusInt i 1)
+  modifySTRef r (\x. plusInt x 2)
+  x <- readSTArray a 1
+  y <- readSTRef r
+  pure (plusInt x y))
+
+loop : Int -> Int -> Int -> Int
+loop i n acc = case geInt i n of
+  True => acc
+  False => loop (plusInt i 1) n (plusInt acc (region i))
+
+main : Int
+main = loop 0 10000 0

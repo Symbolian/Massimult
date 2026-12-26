@@ -1,0 +1,15 @@
+-- Example: a counter to a million with the sum threaded through the loop: the pure twin of CounterIORef1000000.
+-- Engine: Lambda
+module Suite.IORef.CounterPure1000000
+
+import Data.Bool
+
+using [ | Int]
+
+count : Int -> Int -> Int
+count acc i = case eqInt i 0 of
+  True => acc
+  False => count (plusInt acc 1) (subInt i 1)
+
+main : Int
+main = count 0 1000000

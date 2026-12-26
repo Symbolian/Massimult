@@ -1,0 +1,52 @@
+-- Example: a pipeline of six stages, one process each: square, odd, plus one, not a multiple of three, times two, and the sum.
+-- Engine: Matrima (processes)
+module Suite.Process.Pipeline6_10000
+
+import Control.PrimIO
+import Control.Process
+import Control.Process.Pool
+import Data.Bool
+import Data.Maybe
+
+using [ | Int]
+
+source : Chan (Maybe Int) -> Int -> Int -> IO Unit
+source c i n = case gtInt i n of
+  True => writeChan c Nothing
+  False => do
+    writeChan c (Just i)
+    source c (plusInt i 1) n
+
+filterBy : (Int -> Bool) -> Chan (Maybe Int) -> Chan (Maybe Int) -> IO Unit
+filterBy p inp out = do
+  m <- readChan inp
+  case m of
+    Nothing => writeChan out Nothing
+    Just x => do
+      case p x of
+        True => writeChan out (Just x)
+        False => pure {}
+      filterBy p inp out
+
+sumAll : Chan (Maybe Int) -> Int -> IO Int
+sumAll c acc = do
+  m <- readChan c
+  case m of
+    Nothing => pure acc
+    Just x => sumAll c (plusInt acc x)
+
+main : IO Int
+main = do
+  a <- newChan
+  b <- newChan
+  c <- newChan
+  d <- newChan
+  e <- newChan
+  f <- newChan
+  spawn (source a 1 10000)
+  spawn (stage (\x. mulInt x x) a b)
+  spawn (filterBy (\x. eqInt (modInt x 2) 1) b c)
+  spawn (stage (\x. plusInt x 1) c d)
+  spawn (filterBy (\x. not (eqInt (modInt x 3) 0)) d e)
+  spawn (stage (\x. mulInt x 2) e f)
+  sumAll f 0

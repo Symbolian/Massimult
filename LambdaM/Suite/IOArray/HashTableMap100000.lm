@@ -1,0 +1,40 @@
+-- Example: the inserts and lookups of HashTableIO100000 on a sorted map (Data.SortedMap, an AVL tree).
+-- Engine: Lambda, long
+module Suite.IOArray.HashTableMap100000
+
+import Data.Bool
+import Data.Maybe
+import Data.Ordering
+import Data.SortedMap
+import Suite.IOArray.HashCommon
+
+using [ | Int]
+
+cmpInt : Int -> Int -> Ordering
+cmpInt a b = case ltInt a b of
+  True => LT
+  False => case eqInt a b of
+    True => EQ
+    False => GT
+
+insertLoop : SortedMap Int Int -> Int -> Int -> Int -> SortedMap Int Int
+insertLoop m x i n = case geInt i n of
+  True => m
+  False =>
+    let k = keyOf x n in
+    insertLoop (insert k (valueOf k) m) (lcg x) (plusInt i 1) n
+
+lookupLoop : SortedMap Int Int -> Int -> Int -> Int -> Int -> Int
+lookupLoop m x i n acc = case geInt i n of
+  True => acc
+  False =>
+    let k = keyOf x n in
+    lookupLoop m (lcg x) (plusInt i 1) n (plusInt acc (case lookup k m of
+                                                        Nothing => 0
+                                                        Just v => v))
+
+run : Int -> Int
+run n = lookupLoop (insertLoop (empty cmpInt) 1 0 n) 3 0 n 0
+
+main : Int
+main = run 100000

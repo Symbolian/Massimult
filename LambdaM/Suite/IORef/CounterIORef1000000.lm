@@ -1,0 +1,22 @@
+-- Example: one mutable reference (Data.IORef) incremented a million times.
+-- Engine: Matrima (references)
+module Suite.IORef.CounterIORef1000000
+
+import Control.PrimIO
+import Data.Bool
+import Data.IORef
+
+using [ | Int]
+
+count : IORef Int -> Int -> IO Unit
+count r i = case eqInt i 0 of
+  True => pure {}
+  False => do
+    modifyIORef' r (\x. plusInt x 1)
+    count r (subInt i 1)
+
+main : IO Int
+main = do
+  r <- newIORef 0
+  count r 1000000
+  readIORef r

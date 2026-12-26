@@ -1,0 +1,30 @@
+-- Example: a producer process sends 100000 numbers through a channel, the consumer sums them.
+-- Engine: Matrima (processes)
+module Suite.Process.ManyMessages100000
+
+import Control.PrimIO
+import Control.Process
+import Data.Bool
+import Data.Maybe
+
+using [ | Int]
+
+produce : Chan (Maybe Int) -> Int -> Int -> IO Unit
+produce c i n = case gtInt i n of
+  True => writeChan c Nothing
+  False => do
+    writeChan c (Just i)
+    produce c (plusInt i 1) n
+
+consume : Chan (Maybe Int) -> Int -> IO Int
+consume c acc = do
+  m <- readChan c
+  case m of
+    Nothing => pure acc
+    Just x => consume c (plusInt acc x)
+
+main : IO Int
+main = do
+  c <- newChan
+  spawn (produce c 1 100000)
+  consume c 0

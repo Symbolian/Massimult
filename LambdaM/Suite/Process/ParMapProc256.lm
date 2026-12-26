@@ -1,0 +1,15 @@
+-- Example: 256 processes, each sorting its own list, their results joined through channels and summed.
+-- Engine: Matrima (processes)
+module Suite.Process.ParMapProc256
+
+import Control.PrimIO
+import Control.Process
+import Control.Process.Pool
+import Suite.Process.Work
+
+using [ | Int]
+
+main : IO Int
+main = do
+  rs <- parMapIO (\i. pure (work i)) (range 0 256)
+  pure (sumList rs)
