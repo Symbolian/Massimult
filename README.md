@@ -66,4 +66,4 @@ it is not, since those commands and the program's input would share one pipe.
     pack --no-prompt build tests.ipkg
     build/exec/runtests $(pwd)/../build/exec/LambdaMachine
 
-Licence: Apache-2.0, see `LICENSE`.
+Licence: Apache-2.0, see `LICENSE`. The authors: `AUTHORS`.
