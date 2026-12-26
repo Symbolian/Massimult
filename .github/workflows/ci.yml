@@ -122,10 +122,35 @@ jobs:
           curl -fsSL https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz \
             | tar -xJ --strip-components=1 -C "$HOME/.local/bin" typst-x86_64-unknown-linux-musl/typst
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Build the documents
-        run: sh docs/build.sh
+      - name: Build the documents and their web page
+        run: sh docs/site.sh
       - name: Keep the documents
         uses: actions/upload-artifact@v4
         with:
           name: documents
           path: build/docs/*.pdf
+      - name: Keep the web page
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/site
+
+  # The web page of the documents, https://symbolian.github.io/Massimult/: what master holds.
+  # GitHub Pages of the repository takes it from here (Settings, Pages, Source "GitHub Actions").
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: documents
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish the web page
+        id: deploy
+        uses: actions/deploy-pages@v5

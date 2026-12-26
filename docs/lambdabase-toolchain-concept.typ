@@ -75,17 +75,30 @@
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-#align(center)[
-  #v(1.2cm)
-  #text(size: 19pt, weight: "bold")[LambdaBase in the toolchain]
-  #v(0.25em)
-  #text(size: 12pt, style: "italic", fill: luma(80))[Files and loading of
+// The title block. The web page (docs/site.sh builds it with --input web=1) has no page to
+// centre it on: there the same facts are a heading and two paragraphs.
+#let web = sys.inputs.at("web", default: "") != ""
+#let doc-title = [LambdaBase in the toolchain]
+#let doc-subtitle = [Files and loading of
   `.lbs` programs: a loader like LambdaM's, and a writer]
-  #v(1em)
-  #text(size: 9.5pt)[Concept · version 0.2 · 2026-11-01 · this edition 2026-12-24 \
+#let doc-facts = [Concept · version 0.2 · 2026-11-01 · this edition 2026-12-24 \
   Not a specification; §3 to §6 were implemented on the day, §8 stays open]
-  #v(1cm)
-]
+#if web {
+  title(doc-title)
+  emph(doc-subtitle)
+  parbreak()
+  doc-facts
+} else {
+  align(center)[
+    #v(1.2cm)
+    #text(size: 19pt, weight: "bold", doc-title)
+    #v(0.25em)
+    #text(size: 12pt, style: "italic", fill: luma(80), doc-subtitle)
+    #v(1em)
+    #text(size: 9.5pt, doc-facts)
+    #v(1cm)
+  ]
+}
 
 = 1. What this note is
 

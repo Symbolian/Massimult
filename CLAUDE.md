@@ -17,6 +17,7 @@ the Idris 2 compiler and the libraries. Always pass `--no-prompt`.
     build/exec/runtests $(pwd)/../build/exec/LambdaMachine --only NAME      # the cases whose name holds NAME
 
     sh docs/build.sh                                 # build/docs/*.pdf, with typst
+    sh docs/site.sh                                  # build/site/: the documents' web page (HTML and PDF)
 
 A test case is a directory under `tests/`: `run` is its script (`$1` is the client),
 `expected` is what the script must print on standard output. A new case is entered in

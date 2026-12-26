@@ -81,30 +81,44 @@
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-#align(center)[
-  #v(1.2cm)
-  #text(size: 19pt, weight: "bold")[Massimult Client Manual]
-  #v(0.25em)
-  #text(size: 12pt, style: "italic", fill: luma(80))[building the client, running programs, the endpoint and its jobs]
-  #v(1.0em)
-  #block(
-    width: 66%,
-    stroke: (top: 0.5pt + luma(180), bottom: 0.5pt + luma(180)),
-    inset: (y: 7pt),
-  )[
-    #set text(size: 9.5pt)
-    #grid(
-      columns: (auto, 1fr),
-      column-gutter: 10pt,
-      row-gutter: 3pt,
-      align: (right, left),
-      text(fill: luma(100))[Version], [1.0],
-      text(fill: luma(100))[Date], [2026-12-24],
-      text(fill: luma(100))[Status], [Reference — the implementation is the authority],
-    )
+// The title block. The web page (docs/site.sh builds it with --input web=1) has no page to
+// centre it on: there the same facts are a heading and a table.
+#let web = sys.inputs.at("web", default: "") != ""
+#let doc-title = [Massimult Client Manual]
+#let doc-subtitle = [building the client, running programs, the endpoint and its jobs]
+#let doc-facts = (
+  ([Version], [1.0]),
+  ([Date], [2026-12-24]),
+  ([Status], [Reference — the implementation is the authority]),
+)
+#if web {
+  title(doc-title)
+  emph(doc-subtitle)
+  table(columns: 2, ..doc-facts.flatten())
+} else {
+  align(center)[
+    #v(1.2cm)
+    #text(size: 19pt, weight: "bold", doc-title)
+    #v(0.25em)
+    #text(size: 12pt, style: "italic", fill: luma(80), doc-subtitle)
+    #v(1.0em)
+    #block(
+      width: 66%,
+      stroke: (top: 0.5pt + luma(180), bottom: 0.5pt + luma(180)),
+      inset: (y: 7pt),
+    )[
+      #set text(size: 9.5pt)
+      #grid(
+        columns: (auto, 1fr),
+        column-gutter: 10pt,
+        row-gutter: 3pt,
+        align: (right, left),
+        ..doc-facts.map(((k, v)) => (text(fill: luma(100), k), v)).flatten(),
+      )
+    ]
+    #v(0.9cm)
   ]
-  #v(0.9cm)
-]
+}
 
 This manual is for the user of the client `LambdaMachine`: how to build it,
 how to run a program with it, what its two engines are, and what travels

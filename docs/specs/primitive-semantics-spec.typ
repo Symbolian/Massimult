@@ -51,30 +51,44 @@
   [#set par(justify: true); #body],
 )
 
-#align(center)[
-  #v(1.2cm)
-  #text(size: 19pt, weight: "bold")[Primitive Semantics]
-  #v(0.25em)
-  #text(size: 12pt, style: "italic", fill: luma(80))[what a primitive operation of LambdaBase yields]
-  #v(1.0em)
-  #block(
-    width: 66%,
-    stroke: (top: 0.5pt + luma(180), bottom: 0.5pt + luma(180)),
-    inset: (y: 7pt),
-  )[
-    #set text(size: 9.5pt)
-    #grid(
-      columns: (auto, 1fr),
-      column-gutter: 10pt,
-      row-gutter: 3pt,
-      align: (right, left),
-      text(fill: luma(100))[Version], [1.0],
-      text(fill: luma(100))[Date], [2026-12-24],
-      text(fill: luma(100))[Status], [Normative; the public edition],
-    )
+// The title block. The web page (docs/site.sh builds it with --input web=1) has no page to
+// centre it on: there the same facts are a heading and a table.
+#let web = sys.inputs.at("web", default: "") != ""
+#let doc-title = [Primitive Semantics]
+#let doc-subtitle = [what a primitive operation of LambdaBase yields]
+#let doc-facts = (
+  ([Version], [1.0]),
+  ([Date], [2026-12-24]),
+  ([Status], [Normative; the public edition]),
+)
+#if web {
+  title(doc-title)
+  emph(doc-subtitle)
+  table(columns: 2, ..doc-facts.flatten())
+} else {
+  align(center)[
+    #v(1.2cm)
+    #text(size: 19pt, weight: "bold", doc-title)
+    #v(0.25em)
+    #text(size: 12pt, style: "italic", fill: luma(80), doc-subtitle)
+    #v(1.0em)
+    #block(
+      width: 66%,
+      stroke: (top: 0.5pt + luma(180), bottom: 0.5pt + luma(180)),
+      inset: (y: 7pt),
+    )[
+      #set text(size: 9.5pt)
+      #grid(
+        columns: (auto, 1fr),
+        column-gutter: 10pt,
+        row-gutter: 3pt,
+        align: (right, left),
+        ..doc-facts.map(((k, v)) => (text(fill: luma(100), k), v)).flatten(),
+      )
+    ]
+    #v(0.9cm)
   ]
-  #v(0.9cm)
-]
+}
 
 This document says what each primitive operation of LambdaBase yields on primitive data: the
 arithmetic, the strings, the effects, the tuples, the stores, the regions and the processes,

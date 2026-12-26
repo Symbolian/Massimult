@@ -1,0 +1,48 @@
+/* The web page of the documents (docs/site.sh). */
+:root {
+  --text: #1c1e21; --soft: #5b6168; --line: #d5d9de; --tint: #f3f4f6; --link: #1f5fae;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --text: #dfe2e6; --soft: #9aa1a9; --line: #3a3f45; --tint: #23262a; --link: #7fb2ef; }
+  body { background: #17191c; }
+}
+body {
+  margin: 0; color: var(--text);
+  font: 17px/1.55 Georgia, "DejaVu Serif", serif;
+}
+main, p.top { max-width: 46rem; margin: 0 auto; padding: 0 1.2rem; }
+main { padding-bottom: 4rem; }
+p.top { padding-top: 0.9rem; font: 0.82rem/1.4 system-ui, sans-serif; color: var(--soft); }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+h1, h2, h3, h4 { font-family: system-ui, sans-serif; line-height: 1.25; }
+h1 { font-size: 1.9rem; margin: 2rem 0 0.4rem; }
+h1 + em, h1 + p > em:only-child { color: var(--soft); font-size: 1.1rem; }
+h2 { font-size: 1.35rem; margin: 2.6rem 0 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+h3 { font-size: 1.08rem; margin: 1.8rem 0 0.4rem; }
+h4 { font-size: 0.98rem; font-style: italic; margin: 1.3rem 0 0.3rem; }
+
+code, pre { font-family: "DejaVu Sans Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 0.86em; }
+code { background: var(--tint); padding: 0.05em 0.25em; border-radius: 3px; }
+pre { background: var(--tint); border-left: 3px solid var(--line); padding: 0.7rem 0.9rem; overflow-x: auto; line-height: 1.4; }
+pre code { background: none; padding: 0; font-size: 1em; }
+
+table { border-collapse: collapse; margin: 1rem 0; font-size: 0.93em; display: block; overflow-x: auto; }
+td { border: 1px solid var(--line); padding: 0.3rem 0.6rem; vertical-align: top; }
+table tr:first-child td { background: var(--tint); font-weight: 600; }
+/* the facts under a title and the index have no heading row */
+h1 ~ table:first-of-type tr:first-child td, table.index tr:first-child td { background: none; font-weight: inherit; }
+h1 ~ table:first-of-type td:first-child { color: var(--soft); }
+table.index td { border-width: 0 0 1px; padding: 0.55rem 0.8rem 0.55rem 0; }
+
+details.toc { margin: 1.6rem 0; padding: 0.7rem 1rem; background: var(--tint); border-radius: 4px; font: 0.9rem/1.5 system-ui, sans-serif; }
+details.toc summary { cursor: pointer; font-weight: 600; }
+details.toc ul { list-style: none; margin: 0.4rem 0 0; padding-left: 0; }
+details.toc ul ul { margin: 0 0 0.3rem; padding-left: 1.2rem; font-size: 0.94em; }
+
+/* a note, a statement, a grammar: the tinted blocks of the paper */
+main div { background: var(--tint); border-left: 3px solid var(--link); padding: 0.6rem 0.9rem; margin: 1rem 0; }
+main div pre { background: none; border: 0; padding: 0; margin: 0; }
+td code { white-space: nowrap; }

@@ -51,14 +51,26 @@ it is not, since those commands and the program's input would share one pipe.
 
 ## Documents
 
-- `docs/client-manual.typ`: building, the options, the interactive mode, the two engines, the
-  job and its result;
-- `docs/lambdam-language-manual.typ`, `docs/lambdabase-language-manual.typ`: the two languages;
-- `docs/specs/typechecking-spec.typ`, `docs/specs/primitive-semantics-spec.typ`: their rules;
-- `docs/Idris2-to-LambdaBase.md`: the way from Idris 2; `docs/lambdabase-toolchain-concept.typ`:
-  the design of the `.lbs` loader.
+To read them: <https://symbolian.github.io/Massimult/>, each as a web page and as PDF, built
+from this branch.
+
+- [the client manual](https://symbolian.github.io/Massimult/client-manual.html)
+  (`docs/client-manual.typ`): building, the options, the interactive mode, the two engines,
+  the job and its result;
+- the two languages: [LambdaM](https://symbolian.github.io/Massimult/lambdam-language-manual.html)
+  (`docs/lambdam-language-manual.typ`) and
+  [LambdaBase](https://symbolian.github.io/Massimult/lambdabase-language-manual.html)
+  (`docs/lambdabase-language-manual.typ`);
+- their rules: [type checking](https://symbolian.github.io/Massimult/typechecking-spec.html)
+  (`docs/specs/typechecking-spec.typ`) and
+  [what the primitives yield](https://symbolian.github.io/Massimult/primitive-semantics-spec.html)
+  (`docs/specs/primitive-semantics-spec.typ`);
+- [the way from Idris 2](docs/Idris2-to-LambdaBase.md), and
+  [the design of the `.lbs` loader](https://symbolian.github.io/Massimult/lambdabase-toolchain-concept.html)
+  (`docs/lambdabase-toolchain-concept.typ`).
 
     sh docs/build.sh        # build/docs/*.pdf; needs typst
+    sh docs/site.sh         # build/site/: the web page; needs typst and perl
 
 ## Tests
 
