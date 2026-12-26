@@ -32,7 +32,10 @@ jobs:
           sudo apt install -y libreadline-dev jq
       - name: Set CACHE_KEY
         run: |
-          echo "CACHE_KEY=${{hashFiles('pack.toml', '*.ipkg')}}" >> "$GITHUB_ENV"
+          # The cache holds pack, the compiler and the libraries: what pack.toml pins. A package
+          # file is no part of the key, since the library's lists every module; a dependency
+          # that is new in one is installed by the build, in every run until pack.toml changes.
+          echo "CACHE_KEY=pack-${{hashFiles('pack.toml')}}" >> "$GITHUB_ENV"
           {
             echo 'CACHE_PATH<<EOF'
             echo "$HOME/.local/bin"
