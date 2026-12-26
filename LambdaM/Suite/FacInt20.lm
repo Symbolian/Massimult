@@ -1,0 +1,14 @@
+-- Example: the factorial of 20 in machine integers.
+-- Engine: Lambda
+module Suite.FacInt20
+
+import Data.Bool
+
+-- Machine-int sibling of Faculty20.lm (Alg.Faculty over BinPos): the same tail
+-- loop, arithmetic and guard as strict primitives. fac 20 is the largest
+-- factorial below 2^63 (fac 21 wraps).
+facTail : Int -> Int -> Int
+facTail n acc = if leInt n 1 then acc else facTail (subInt n 1) (mulInt n acc)
+
+main : Int
+main = facTail 20 1

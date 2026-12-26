@@ -1,3 +1,5 @@
+-- Example: the Fibonacci numbers over binary naturals (Num.BinNat), with two accumulators.
+-- Module: no main; run by Suite/Fib10.lm
 module Alg.Fib
 
 import Num.BinNat

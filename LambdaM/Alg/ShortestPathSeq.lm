@@ -1,0 +1,28 @@
+-- Example: the shortest path by plain enumeration, the successors one by one.
+-- Module: no main
+module Alg.ShortestPathSeq
+
+import Num.BinNat
+import Data.List
+import Data.Maybe
+import Alg.ShortestPath
+
+-- The plain shortest path: the enumeration of every simple path from s to e as
+-- one function, taking the successors one by one, and the sequential weight
+-- fold shortestPathA.
+pathsSeq : (node -> node -> Bool) -> node -> node -> [node] -> Graph node w -> Maybe (Tree node)
+pathsSeq eqNode s e exclude (Graph nodes adj) = do
+  guard (and (not (elem eqNode s exclude)) (not (elem eqNode e exclude)))
+  if eqNode s e
+    then Just (Refl s)
+    else
+      let succs = filter (\s2 . isJust (adj s s2)) nodes in
+      let hyp = catMaybes (map (\s2 . pathsSeq eqNode s2 e (Cons s exclude) (Graph nodes adj)) succs) in
+      case hyp of
+        Nil       => Nothing
+        Cons x xs => Just (Trans s x xs)
+
+shortestPathSeq : (node -> node -> Bool) -> WeightOps w -> node -> node -> Graph node w -> Maybe w
+shortestPathSeq eqNode ops s e graph = do
+  ps <- pathsSeq eqNode s e Nil graph
+  Just (shortestPathA ops graph ps)

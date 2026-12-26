@@ -1,0 +1,14 @@
+-- Example: the factorial of 20 in floating point (Double).
+-- Engine: Lambda
+module Suite.FacDouble20
+
+import Data.Bool
+
+-- Double sibling of FacInt20.lm: the same tail loop with counter, guard and
+-- arithmetic all as Double primops. fac 20 = 2432902008176640000 is exactly
+-- representable in binary64 (< 2^62), so the value matches the Int sibling.
+facTail : Double -> Double -> Double
+facTail n acc = if leDouble n 1.0 then acc else facTail (subDouble n 1.0) (mulDouble n acc)
+
+main : Double
+main = facTail 20.0 1.0

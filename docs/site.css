@@ -46,3 +46,8 @@ details.toc ul ul { margin: 0 0 0.3rem; padding-left: 1.2rem; font-size: 0.94em;
 main div { background: var(--tint); border-left: 3px solid var(--link); padding: 0.6rem 0.9rem; margin: 1rem 0; }
 main div pre { background: none; border: 0; padding: 0; margin: 0; }
 td code { white-space: nowrap; }
+table.examples tr:first-child td { background: none; font-weight: inherit; }
+table.examples td:first-child { white-space: nowrap; }
+table.examples td:last-child { color: var(--soft); font-size: 0.92em; }
+table.examples { display: table; width: 100%; }
+table.examples td:nth-child(2) { width: 56%; }

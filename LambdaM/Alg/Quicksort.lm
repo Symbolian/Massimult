@@ -1,0 +1,132 @@
+-- Example: quicksort four ways: the textbook one, one with both sides independent, an accumulator version with a three-way partition and a median pivot, and that one by halves.
+-- Module: no main; run by Suite/Quicksort50.lm and its siblings
+module Alg.Quicksort
+
+import Prelude
+import Data.List
+import Num.BinInt
+import Num.BinNat
+import Num.BinPos
+import Data.Ordering
+import Num.Nat
+
+-- Generic partition function, parameterized by a comparison function (lessOrEqual)
+partition : (a -> a -> Bool) -> a -> [a] -> {[a], [a]}
+partition leq pivot Nil = {[], []}
+partition leq pivot (Cons x xs) =
+  let {left, right} = partition leq pivot xs in
+  if leq x pivot
+    then {Cons x left, right}
+    else {left, Cons x right}    
+
+-- Generic quicksort implementation, parameterized by a comparison function
+quicksort : (a -> a -> Bool) -> [a] -> [a]
+quicksort leq Nil = Nil
+quicksort leq (Cons x xs) =
+  let {left, right} = partition leq x xs
+  in  concat (quicksort leq left) (Cons x (quicksort leq right))
+
+-- quicksort on BinInt with the two sides bound by name: sorting the left part
+-- and sorting the right part are independent work.
+quicksortPar : [BinInt] -> [BinInt]
+quicksortPar Nil = Nil
+quicksortPar (Cons x xs) =
+  let {left, right} = partition leq x xs in
+  let sortedLeft = quicksortPar left in
+  let sortedRight = quicksortPar right in
+  concat sortedLeft (Cons x sortedRight)
+
+
+-- === Accumulator quicksort: the result is built once (no concat), the
+-- partition is tail-recursive and three-way on one `compare` walk per element
+-- (equal elements stay with the pivot), the pivot is the median of the first,
+-- middle and last element, so sorted or reversed runs are no longer quadratic.
+
+-- Middle (upper) and last element of a non-empty list in one walk.
+middleLast : [a] -> a -> [a] -> {a, a}
+middleLast (Cons m ms) last Nil = {m, last}
+middleLast (Cons m ms) last (Cons y Nil) = {m, y}
+middleLast (Cons m ms) last (Cons y (Cons z fast)) = middleLast ms z fast
+middleLast Nil last fast = {last, last}
+
+medianOf3 : (a -> a -> Ordering) -> a -> a -> a -> a
+medianOf3 cmp a b c =
+  case cmp a b of
+    GT => medianOf3 cmp b a c
+    _ => case cmp b c of
+           GT => (case cmp a c of
+                    GT => a
+                    _ => c)
+           _ => b
+
+partition3 : (a -> a -> Ordering) -> a -> [a] -> [a] -> [a] -> [a] -> {[a], [a], [a]}
+partition3 cmp p Nil ls es gs = {ls, es, gs}
+partition3 cmp p (Cons x xs) ls es gs =
+  case cmp x p of
+    LT => partition3 cmp p xs (Cons x ls) es gs
+    EQ => partition3 cmp p xs ls (Cons x es) gs
+    GT => partition3 cmp p xs ls es (Cons x gs)
+
+revAppend : [a] -> [a] -> [a]
+revAppend Nil acc = acc
+revAppend (Cons x xs) acc = revAppend xs (Cons x acc)
+
+-- A list cut in the middle, in one walk to count and one to cut.
+halfLength : [a] -> Nat
+halfLength Nil = Z
+halfLength (Cons x Nil) = Z
+halfLength (Cons x (Cons y ys)) = S (halfLength ys)
+
+splitAtLength : Nat -> [a] -> {[a], [a]}
+splitAtLength Z xs = {Nil, xs}
+splitAtLength (S k) Nil = {Nil, Nil}
+splitAtLength (S k) (Cons x xs) =
+  let {l, r} = splitAtLength k xs in
+  {Cons x l, r}
+
+halves : [a] -> {[a], [a]}
+halves xs = splitAtLength (halfLength xs) xs
+
+-- The partition by halves down to depth d: the two halves are independent
+-- work. The right half's parts go in front of the left half's (consing
+-- reverses, so this is the order of the plain partition).
+partition3Par : BinNat -> (a -> a -> Ordering) -> a -> [a] -> [a] -> [a] -> [a] -> {[a], [a], [a]}
+partition3Par Zero' cmp p xs ls es gs = partition3 cmp p xs ls es gs
+partition3Par d cmp p xs ls es gs =
+  let {l, r} = halves xs in
+  let d1 = Num.BinNat.pred d in
+  let rr = partition3Par d1 cmp p r Nil Nil Nil in
+  let {ls1, es1, gs1} = partition3Par d1 cmp p l ls es gs in
+  let {ls2, es2, gs2} = rr in
+  {concat ls2 ls1, concat es2 es1, concat gs2 gs1}
+
+qsAcc : (a -> a -> Ordering) -> [a] -> [a] -> [a]
+qsAcc cmp xs acc =
+  case xs of
+    Nil => acc
+    Cons x rest =>
+      let {m, l} = middleLast xs x xs in
+      let p = medianOf3 cmp x m l in
+      let {ls, es, gs} = partition3 cmp p xs Nil Nil Nil in
+      qsAcc cmp ls (revAppend es (qsAcc cmp gs acc))
+
+quicksortAcc : (a -> a -> Ordering) -> [a] -> [a]
+quicksortAcc cmp xs = qsAcc cmp xs Nil
+
+-- The same with a depth: down to depth d the greater part is sorted
+-- independently of the smaller one; below it qsAcc.
+qsAccPar : BinNat -> [BinInt] -> [BinInt] -> [BinInt]
+qsAccPar Zero' xs acc = qsAcc Num.BinInt.compare xs acc
+qsAccPar d xs acc =
+  case xs of
+    Nil => acc
+    Cons x rest =>
+      let {m, l} = middleLast xs x xs in
+      let p = medianOf3 Num.BinInt.compare x m l in
+      let d1 = Num.BinNat.pred d in
+      let {ls, es, gs} = partition3Par d1 Num.BinInt.compare p xs Nil Nil Nil in
+      let sg = qsAccPar d1 gs acc in
+      qsAccPar d1 ls (revAppend es sg)
+
+quicksortAccPar : BinNat -> [BinInt] -> [BinInt]
+quicksortAccPar d xs = qsAccPar d xs Nil

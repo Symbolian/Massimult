@@ -1,0 +1,13 @@
+-- Example: a loop of 200 additions, the sum in floating point (Double).
+-- Engine: Lambda
+module Suite.SumDouble200
+
+import Data.Bool
+
+-- Double sibling of SumInt200.lm: Int loop counter, Double accumulator --
+-- isolates the cost of the Double arithmetic against the Int variant.
+sumTo : Int -> Double -> Double
+sumTo n acc = if eqInt n 0 then acc else sumTo (subInt n 1) (plusDouble acc 3.0)
+
+main : Double
+main = sumTo 200 0.0

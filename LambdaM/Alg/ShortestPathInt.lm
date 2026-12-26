@@ -1,0 +1,79 @@
+-- Example: the graph builders of Alg.ShortestPath over machine integers.
+-- Module: no main
+module Alg.ShortestPathInt
+
+import Alg.ShortestPath
+import Data.Bool
+import Data.List
+import Data.Maybe
+
+using [ | Int]
+
+-- The Int twin of Alg.ShortestPath's BinNat matrix builders and of the mesh
+-- programs: nodes and weights are machine integers, the search itself is
+-- Alg.ShortestPath's polymorphic shortestPath.
+
+-- ── Int-native matrix builders (no internal Nat, no BinNat) ──────────────────
+
+intLength : [a] -> Int
+intLength Nil = 0
+intLength (Cons _ xs) = plusInt (intLength xs) 1
+
+intRange : Int -> [Int]
+intRange n =
+  if eqInt n 0
+    then Nil
+    else concat (intRange (subInt n 1)) [subInt n 1]
+
+safeIndexInt : Int -> [a] -> Maybe a
+safeIndexInt _ Nil = Nothing
+safeIndexInt n (Cons x xs) =
+  if eqInt n 0
+    then Just x
+    else safeIndexInt (subInt n 1) xs
+
+lookupLowerInt : Int -> Int -> [[Maybe w]] -> Maybe w
+lookupLowerInt i j matrix =
+  if eqInt i j
+    then Nothing
+    else
+      let r = if ltInt i j then j else i
+          c = if ltInt i j then i else j in
+      do
+      row <- safeIndexInt r matrix
+      n   <- join (safeIndexInt c row)
+      Just n
+
+-- Data.List.replicate counts in BinNat, so the Int mesh brings its own.
+replicateInt : Int -> a -> [a]
+replicateInt n x =
+  if eqInt n 0
+    then Nil
+    else Cons x (replicateInt (subInt n 1) x)
+
+-- Convert a lower-triangular adjacency matrix to a Graph with Int nodes.
+fromAdjMatrixInt : [[Maybe w]] -> Graph Int w
+fromAdjMatrixInt matrix =
+  let nodes = intRange (intLength matrix) in
+  Graph nodes (\i j. lookupLowerInt i j matrix)
+
+-- ── Mesh graph builder ────────────────────────────────────────────────────────
+
+meshRowInt : a -> Int -> Int -> [Maybe a]
+meshRowInt w n i =
+  if eqInt i 0
+    then Nil
+    else if eqInt i (subInt n 1)
+    then Cons Nothing (replicateInt (subInt i 1) (Just w))
+    else replicateInt i (Just w)
+
+completeMeshMatrixInt : a -> Int -> [[Maybe a]]
+completeMeshMatrixInt w n = map (meshRowInt w n) (intRange n)
+
+weightOpsInt : WeightOps Int
+weightOpsInt = WeightOps 0 plusInt (\a b. if leInt a b then a else b)
+
+shortestPathMeshInt : Int -> Maybe Int
+shortestPathMeshInt n =
+  shortestPath eqInt weightOpsInt 0 (subInt n 1)
+    (fromAdjMatrixInt (completeMeshMatrixInt 1 n))

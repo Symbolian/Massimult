@@ -1,0 +1,9 @@
+-- Example: the 27th Fibonacci number by the naive recursion, the two calls independent down to depth 12 (Alg.FibPar).
+-- Engine: Lambda
+module Suite.FibPar
+
+import Alg.FibPar
+import Num.BinNat
+
+main : BinNat
+main = pfib 12 27

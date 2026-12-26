@@ -42,7 +42,11 @@ its `expected` after reading the difference.
   (`LambdaMachine/Repl*.idr`, `Help.idr`, `Complete.idr`), the reference endpoint
   (`LambdaMachine/ServeJob.idr`).
 - `lsp/`: the language server for LambdaM.
-- `LambdaM/StdLib/`: the standard library, LambdaM code. `LambdaM/Alg/`: three examples.
+- `LambdaM/StdLib/`: the standard library, LambdaM code. `LambdaM/Alg/` and `LambdaM/Suite/`:
+  the examples. Each begins with two lines, `-- Example: WHAT IT SHOWS` and `-- Engine: Lambda`
+  (or `Lambda, long`, or `Matrima (WHY)`; a module without main: `-- Module: ...`); the case
+  `tests/examples` checks them and runs the ones for engine `Lambda`, `docs/site.sh` makes the
+  examples' page from them.
 - `idris_backend/`: a code generator for Idris 2 that writes LambdaBase, a program of its own.
 - `native/libs/`: the C parts the client links (`readline`, `ipc`).
 - `docs/`: the manuals and the specifications (Typst; `docs/Idris2-to-LambdaBase.md`).

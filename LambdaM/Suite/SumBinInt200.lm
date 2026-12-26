@@ -1,0 +1,17 @@
+-- Example: a loop of 200 additions, the sum a binary integer (Num.BinInt).
+-- Engine: Lambda
+module Suite.SumBinInt200
+
+import Num.Nat
+import Num.BinInt
+
+-- Nat-driven loop with a BinInt accumulator; SumInt200.lm is the machine-int
+-- sibling sharing the same recursion skeleton, so the only difference between
+-- the two is the arithmetic representation.
+
+sumTo : Nat -> BinInt -> BinInt
+sumTo Z acc = acc
+sumTo (S n) acc = sumTo n (plus acc 3)
+
+main : BinInt
+main = sumTo 200 0

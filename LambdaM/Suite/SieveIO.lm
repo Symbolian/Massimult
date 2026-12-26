@@ -1,0 +1,46 @@
+-- Example: an interactive sieve: reads limits from standard input and prints the primes up to each.
+-- Engine: Lambda
+module Suite.SieveIO
+
+import Alg.Sieve
+import Control.PrimIO
+import Data.Bool
+import Data.List
+import Data.Maybe
+import Data.String
+import Num.BinNat
+import Num.Conversions
+
+-- Interactive sieve of Eratosthenes: prompts for limits on stdin until EOF 
+-- or empty line.
+-- printing the primes up to each; result is the total prime count. Run e.g.:
+--   printf '10\n30\n' | LambdaMachine -l . -t LambdaM/Suite/SieveIO.lm
+-- (a non-numeric input aborts with an invalid-conversion error)
+
+showPrimes : [BinNat] -> String
+showPrimes ps = intercalate " " (Data.List.map (\p. intToStr (binNatToInt p)) ps)
+
+-- The loop must take an argument: a recursive IO definition without one is a
+-- constant, and on engine Lambda the effects of a constant happen once.
+go : Int -> IO Int
+go total = do
+  putStr "Sieve up to: "
+  ml <- getLine
+  case ml of
+    Nothing => do
+      putStrLn "no input"
+      pure total
+    Just s => do
+      if eqStr s ""
+        then do
+          putStrLn "empty input"
+          pure total
+        else do
+          let n = strToInt s
+          let primes = testSieve (intToBinNat n)
+          putStrLn (showPrimes primes)
+          go (plusInt total (binNatToInt (Data.List.length primes)))
+
+main : IO Int
+main = go (strLength "")
+

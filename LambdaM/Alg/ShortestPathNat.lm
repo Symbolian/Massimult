@@ -1,0 +1,107 @@
+-- Example: the shortest path over unary naturals, with a tree of explored paths.
+-- Module: no main; run by Suite/ShortestPathNat.lm
+module Alg.ShortestPathNat
+
+import Num.Nat
+import Data.List
+import Data.Maybe
+
+
+data Pair a b = Pair a b
+
+-- Tree A x y is a rose-tree whose root is x and whose leaves are y
+-- Refl A x : Tree A x x
+--
+-- l : Tree A y z -- x and y are connected
+-- r : List (Σy. Tree y z) -- x and y are connected, for every y in the dependent pair
+-- -------------------------------------------------------------------------------------
+-- Trans A x y l r : Tree A x z
+data Tree a = Refl a | Trans a (Tree a) [Tree a]
+
+data Graph a = Graph [a] (a -> a -> Maybe Nat)
+
+start : Tree a -> a
+start (Refl x) = x
+start (Trans x _ _) = x
+
+end : Tree a -> a
+end (Refl x) = x
+end (Trans _ t _) = end t
+
+paths : (node -> node -> Bool) -> node -> node -> [node] -> Graph node -> Maybe (Tree node)
+paths eqNode start end exclude (Graph nodes adj) = do
+  guard (and (not (elem eqNode start exclude)) (not (elem eqNode end exclude)))
+  if eqNode start end
+    then Just (Refl start)
+    else
+      let hyp = catMaybes (using [Data.List.bind, Data.List.guard] do
+            start' <- nodes
+            guard (isJust (adj start start'))
+            singleton (paths eqNode start' end (Cons start exclude) (Graph nodes adj)))
+      in
+      case hyp of
+        Nil => Nothing 
+        Cons x xs => Just (Trans start x xs)
+
+mutual
+  shortestPathTrans : Graph node -> node -> Tree node -> Nat
+  shortestPathTrans (Graph nodes adj) a b =
+    case adj a (start b) of
+      Just p =>
+        plus p (shortestPathA (Graph nodes adj) b)
+      Nothing => 0 -- Impossible
+
+  shortestPathA : Graph node -> Tree node -> Nat
+  shortestPathA _ (Refl _) = 0
+  shortestPathA graph (Trans a b bs) =
+    let r = shortestPathTrans graph a b in
+    min r (fromMaybe r (shortestPathB graph a bs))
+
+
+  shortestPathB : Graph node -> node -> [Tree node] -> Maybe Nat
+  shortestPathB graph a Nil = Nothing
+  shortestPathB graph a (Cons b bs) = Just (shortestPathA graph (Trans a b bs))
+
+algorithm : Nat -> Nat -> Graph Nat -> Maybe Nat
+algorithm x y graph = do
+  ps <- paths (\x y. eq x y) x y Nil graph
+  Just (shortestPathA graph ps)
+
+length : [a] -> Nat
+length Nil = 0
+length (Cons _ xs) = S (length xs)
+
+-- Generates [0, 1, ..., n-1]
+natRange : Nat -> [Nat]
+natRange Z = Nil
+natRange (S n) = concat (natRange n) (Cons n Nil)
+
+safeIndex : Nat -> [a] -> Maybe a
+safeIndex _ Nil = Nothing
+safeIndex Z (Cons x _) = Just x
+safeIndex (S n) (Cons _ xs) = safeIndex n xs
+
+-- Symmetric lookup into a lower-triangular matrix.
+-- Row i holds edge weights for columns 0..i-1.
+-- lookupLower i j and lookupLower j i return the same Distance.
+lookupLower : Nat -> Nat -> [[Maybe Nat]] -> Maybe Nat
+lookupLower i j matrix =
+  if eq i j
+    then Nothing
+    else
+      let r = case gt i j of True => i
+                             False => j
+          c = case gt i j of True => j
+                             False => i in
+      do
+      row <- safeIndex r matrix
+      n <- join (safeIndex c row)
+      Just n
+
+-- Convert a lower-triangular adjacency matrix to Graph Nat.
+-- Nodes are 0..n-1 where n is the number of rows.
+-- Row i contains edge weights for columns 0..i-1.
+fromAdjMatrix : [[Maybe Nat]] -> Graph Nat
+fromAdjMatrix matrix =
+  let nodes = natRange (length matrix) in
+  Graph nodes (\i j. lookupLower i j matrix)

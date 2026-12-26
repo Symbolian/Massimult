@@ -1,0 +1,7 @@
+-- Example: the primes up to 1000 by the sieve of Eratosthenes, over unary naturals.
+-- Engine: Lambda
+module Suite.SieveNat1000
+
+import Alg.Sieve
+
+main = testSieveNat 1000

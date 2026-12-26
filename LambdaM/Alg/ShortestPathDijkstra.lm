@@ -1,0 +1,98 @@
+-- Example: Dijkstra's algorithm with a sorted map as the priority queue, on the graphs of Alg.ShortestPath.
+-- Module: no main; run by Suite/ShortestPathMeshD.lm
+module Alg.ShortestPathDijkstra
+
+import Data.List
+import Data.Maybe
+import Data.Ordering
+import Data.SortedMap
+import Alg.ShortestPath
+
+
+-- Weight operations for Dijkstra.
+-- cmp replaces min: used to order the priority queue.
+data DijkstraOps w = DijkstraOps
+  w                    -- zero : distance from a node to itself
+  (w -> w -> w)        -- plus : combine an edge weight with a path distance
+  (w -> w -> Ordering) -- cmp  : 3-way comparison for the priority queue
+
+-- Derive a 3-way Ordering from Bool-returning eq and leq.
+-- Useful when the weight type only has eq/leq (e.g. BinInt, BinNat).
+boolsToOrdering : (a -> a -> Bool) -> (a -> a -> Bool) -> a -> a -> Ordering
+boolsToOrdering eq leq a b =
+  if eq a b then EQ
+  else if leq a b then LT
+  else GT
+
+-- ── Internal helpers ──────────────────────────────────────────────────────────
+
+isSettled : (node -> node -> Bool) -> node -> [node] -> Bool
+isSettled eq n [] = False
+isSettled eq n [m | rest] = if eq n m then True else isSettled eq n rest
+
+neighborsOf : (node -> node -> Maybe w) -> [node] -> node -> [{node, w}]
+neighborsOf adj allNodes u =
+  foldr (\v acc. case adj u v of
+    Just e  => [{v, e} | acc]
+    Nothing => acc) [] allNodes
+
+-- Pair every node of one popped distance bucket with its neighbour list. The
+-- nodes of a bucket are settled at the same distance, so their adjacency scans
+-- are independent work; the queue merge that consumes them is sequential (see
+-- processNodes: pq is threaded).
+batchNeighbors : (node -> node -> Maybe w) -> [node] -> [node] -> [{node, [{node, w}]}]
+batchNeighbors adj allNodes batch =
+  map (\u. {u, neighborsOf adj allNodes u}) batch
+
+addToQueue : (w -> w -> Ordering) -> w -> node -> SortedMap w [node] -> SortedMap w [node]
+addToQueue cmp d n pq = insertWith concat d [n] pq
+
+relaxOne : (node -> node -> Bool) -> (w -> w -> Ordering) -> (w -> w -> w)
+         -> w -> [node] -> {node, w} -> SortedMap w [node] -> SortedMap w [node]
+relaxOne eqNode cmp wplus d settled' {v, e} pq =
+  case isSettled eqNode v settled' of
+    True  => pq
+    False => addToQueue cmp (wplus d e) v pq
+
+-- ── Main loop (mutually recursive) ───────────────────────────────────────────
+
+mutual
+  dijkstraLoop : (node -> node -> Bool) -> DijkstraOps w -> node
+               -> Graph node w -> SortedMap w [node] -> [node] -> Maybe w
+  dijkstraLoop eqNode ops target graph pq settled =
+    case pop pq of
+      Nothing => Nothing
+      Just r  =>
+        let {{d, batch}, pq'} = r
+        in case graph of
+             Graph nodes adj =>
+               processNodes eqNode ops target graph pq' settled d
+                 (batchNeighbors adj nodes batch)
+
+  -- Each element is a bucket node paired with its neighbour list.
+  processNodes : (node -> node -> Bool) -> DijkstraOps w -> node
+               -> Graph node w -> SortedMap w [node] -> [node] -> w
+               -> [{node, [{node, w}]}] -> Maybe w
+  processNodes eqNode ops target graph pq settled d [] =
+    dijkstraLoop eqNode ops target graph pq settled
+  processNodes eqNode ops target (Graph nodes adj) pq settled d [{u, nbrs} | rest] =
+    case ops of
+      DijkstraOps _ wplus cmp =>
+        if isSettled eqNode u settled
+          then processNodes eqNode ops target (Graph nodes adj) pq settled d rest
+          else if eqNode u target
+          then Just d
+          else
+            let settled' = [u | settled]
+                pq'      = foldr (relaxOne eqNode cmp wplus d settled') pq nbrs
+            in processNodes eqNode ops target (Graph nodes adj) pq' settled' d rest
+
+-- ── Public API ────────────────────────────────────────────────────────────────
+
+shortestPathDijkstra : (node -> node -> Bool) -> DijkstraOps w
+                     -> node -> node -> Graph node w -> Maybe w
+shortestPathDijkstra eqNode ops s e graph =
+  case ops of
+      DijkstraOps zero wplus cmp =>
+        let pq = addToQueue cmp zero s (empty cmp) in
+        dijkstraLoop eqNode ops e graph pq []

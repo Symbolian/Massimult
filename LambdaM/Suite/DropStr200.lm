@@ -1,0 +1,15 @@
+-- Example: strings: dropping the first character until the string is empty.
+-- Engine: Lambda
+module Suite.DropStr200
+
+import Data.Bool
+
+build : Int -> String -> String
+build n acc = if eqInt n 0 then acc else build (subInt n 1) (strAppend acc "ab")
+
+-- Slicing: strDrop 1 until the string is empty, with a length test in every step.
+shrink : String -> Int -> Int
+shrink s acc = if eqInt (strLength s) 0 then acc else shrink (strDrop 1 s) (plusInt acc 1)
+
+main : Int
+main = shrink (build 200 "") 0

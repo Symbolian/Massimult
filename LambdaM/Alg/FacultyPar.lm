@@ -1,0 +1,47 @@
+-- Example: the factorial as a product by halves: the list of factors is cut in two, down to a cutoff.
+-- Module: no main; run by Suite/FacPar.lm
+module Alg.FacultyPar
+
+import Num.BinPos
+import Num.Nat
+import Data.List
+
+-- [n, n-1, .., 1]
+buildTo : BinPos -> [BinPos]
+buildTo U = Cons U Nil
+buildTo n = Cons n (buildTo (Num.BinPos.pred n))
+
+takeN : Nat -> [a] -> [a]
+takeN Z xs = Nil
+takeN (S k) Nil = Nil
+takeN (S k) (Cons x xs) = Cons x (takeN k xs)
+
+dropN : Nat -> [a] -> [a]
+dropN Z xs = xs
+dropN (S k) Nil = Nil
+dropN (S k) (Cons x xs) = dropN k xs
+
+halveN : Nat -> Nat
+halveN Z = Z
+halveN (S Z) = Z
+halveN (S (S k)) = S (halveN k)
+
+lenN : [a] -> Nat
+lenN Nil = Z
+lenN (Cons x xs) = S (lenN xs)
+
+foldProd : [BinPos] -> BinPos
+foldProd Nil = U
+foldProd (Cons x xs) = Num.BinPos.mult x (foldProd xs)
+
+-- The product by halves: the two halves are independent work; below the
+-- cutoff (the fuel) the plain product. Balanced halves also keep the operands small.
+prodTree : Nat -> [BinPos] -> BinPos
+prodTree f Nil = U
+prodTree f (Cons x Nil) = x
+prodTree Z xs = foldProd xs
+prodTree (S d) xs =
+  let nl = halveN (lenN xs) in
+  let a = prodTree d (takeN nl xs) in
+  let b = prodTree d (dropN nl xs) in
+  Num.BinPos.mult a b

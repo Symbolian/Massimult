@@ -1,0 +1,7 @@
+-- Example: the primes up to 1000 by the sieve of Eratosthenes, over machine integers.
+-- Engine: Lambda
+module Suite.SieveInt1000
+
+import Alg.Sieve
+
+main = testSieveInt 1000

@@ -1,0 +1,225 @@
+-- Example: the shortest path in a weighted graph by enumerating every simple path, polymorphic in nodes and weights; graphs from adjacency matrices.
+-- Module: no main; run by Suite/ShortestPathMesh.lm
+module Alg.ShortestPath
+
+import Num.Nat
+import Num.BinNat
+import Num.Conversions
+import Data.List
+import Data.Maybe
+
+-- Operations on the weight/distance type w.
+-- Bundled as a record since LambdaM has no type classes.
+data WeightOps w = WeightOps
+  w                -- zero : identity weight (distance from a node to itself)
+  (w -> w -> w)    -- plus : combine an edge weight with a path weight
+  (w -> w -> w)    -- min  : choose the shorter of two path weights
+
+-- A directed graph with node type `node` and edge-weight type `w`.
+data Graph node w = Graph [node] (node -> node -> Maybe w)
+
+-- Rose-tree of explored paths from a source node.
+data Tree a = Refl a | Trans a (Tree a) [Tree a]
+
+start : Tree a -> a
+start (Refl x) = x
+start (Trans x _ _) = x
+
+-- Enumerate all simple paths from `s` to `e`, avoiding nodes in `exclude`.
+-- The successor list is taken by halves down to depth `fuel`: the two halves
+-- are independent work. Below the cutoff the successors are taken one by one.
+maxParDepth : Nat
+maxParDepth = 8
+
+halveNat : Nat -> Nat
+halveNat Z = Z
+halveNat (S Z) = Z
+halveNat (S (S k)) = S (halveNat k)
+
+lenNat : [a] -> Nat
+lenNat Nil = Z
+lenNat (Cons x xs) = S (lenNat xs)
+
+mutual
+  -- By halves over the successors; a leaf is the full enumeration below it (Nothing dropped).
+  pathsDC : Nat -> (node -> node -> Bool) -> node -> [node] -> Graph node w -> [node] -> [Tree node]
+  pathsDC f eqNode e exclude g succs = case succs of
+    Nil => Nil
+    Cons s2 Nil => (case pathsFuel f eqNode s2 e exclude g of
+                      Just t => Cons t Nil
+                      Nothing => Nil)
+    Cons s2 (Cons s3 rest) =>
+      let nl = halveNat (lenNat succs) in
+      let a = pathsDC f eqNode e exclude g (take nl succs) in
+      let b = pathsDC f eqNode e exclude g (drop nl succs) in
+      concat a b
+
+  pathsFuel : Nat -> (node -> node -> Bool) -> node -> node -> [node] -> Graph node w -> Maybe (Tree node)
+  pathsFuel fuel eqNode s e exclude (Graph nodes adj) = do
+    guard (and (not (elem eqNode s exclude)) (not (elem eqNode e exclude)))
+    if eqNode s e
+      then Just (Refl s)
+      else
+        let succs = filter (\s2 . isJust (adj s s2)) nodes in
+        let hyp = case fuel of
+              S f => pathsDC f eqNode e (Cons s exclude) (Graph nodes adj) succs
+              Z => catMaybes (map (\s2 . pathsFuel Z eqNode s2 e (Cons s exclude) (Graph nodes adj)) succs)
+        in
+        case hyp of
+          Nil       => Nothing
+          Cons x xs => Just (Trans s x xs)
+
+paths : (node -> node -> Bool) -> node -> node -> [node] -> Graph node w -> Maybe (Tree node)
+paths = pathsFuel maxParDepth
+
+mutual
+  shortestPathTrans : WeightOps w -> Graph node w -> node -> Tree node -> w
+  shortestPathTrans (WeightOps zero wplus wmin) (Graph nodes adj) a b =
+    case adj a (start b) of
+      Just p  => wplus p (shortestPathA (WeightOps zero wplus wmin) (Graph nodes adj) b)
+      Nothing => zero
+
+  shortestPathA : WeightOps w -> Graph node w -> Tree node -> w
+  shortestPathA (WeightOps zero _ _) _ (Refl _) = zero
+  shortestPathA (WeightOps zero wplus wmin) graph (Trans a b bs) =
+    let r = shortestPathTrans (WeightOps zero wplus wmin) graph a b in
+    wmin r (fromMaybe r (shortestPathB (WeightOps zero wplus wmin) graph a bs))
+
+  shortestPathB : WeightOps w -> Graph node w -> node -> [Tree node] -> Maybe w
+  shortestPathB _ _ _ Nil = Nothing
+  shortestPathB ops graph a (Cons b bs) =
+    Just (shortestPathA ops graph (Trans a b bs))
+
+-- The weight fold: the minimum over a node's children, by halves in the same
+-- way (wmin is associative, so the regrouping cannot change the result).
+mutual
+  shortestPathAP : Nat -> WeightOps w -> Graph node w -> Tree node -> w
+  shortestPathAP fuel (WeightOps zero wplus wmin) _ (Refl _) = zero
+  shortestPathAP fuel ops graph (Trans a b bs) =
+    minChildren fuel ops graph a (Cons b bs)
+
+  childCost : Nat -> WeightOps w -> Graph node w -> node -> Tree node -> w
+  childCost fuel (WeightOps zero wplus wmin) (Graph nodes adj) a c =
+    case adj a (start c) of
+      Just p  => wplus p (shortestPathAP fuel (WeightOps zero wplus wmin) (Graph nodes adj) c)
+      Nothing => zero
+
+  -- precondition: the child list is non-empty (Nil arm only for coverage)
+  minChildren : Nat -> WeightOps w -> Graph node w -> node -> [Tree node] -> w
+  minChildren fuel (WeightOps zero wplus wmin) graph a Nil = zero
+  minChildren fuel ops graph a (Cons c Nil) = childCost fuel ops graph a c
+  minChildren Z (WeightOps zero wplus wmin) graph a (Cons c cs) =
+    wmin (childCost Z (WeightOps zero wplus wmin) graph a c)
+         (minChildren Z (WeightOps zero wplus wmin) graph a cs)
+  minChildren (S f) (WeightOps zero wplus wmin) graph a (Cons c cs) =
+    let all = Cons c cs in
+    let nl = halveNat (lenNat all) in
+    let x = minChildren f (WeightOps zero wplus wmin) graph a (take nl all) in
+    let y = minChildren f (WeightOps zero wplus wmin) graph a (drop nl all) in
+    wmin x y
+
+-- Find the shortest-path weight from `s` to `e` in `graph`.
+shortestPath : (node -> node -> Bool) -> WeightOps w -> node -> node -> Graph node w -> Maybe w
+shortestPath eqNode ops s e graph = do
+  ps <- paths eqNode s e Nil graph
+  Just (shortestPathAP maxParDepth ops graph ps)
+
+-- ── Matrix builders ───────────────────────────────────────────────────────────
+
+length : [a] -> Nat
+length Nil = 0
+length (Cons _ xs) = S (length xs)
+
+-- Generates [0, 1, ..., n-1]
+natRange : Nat -> [Nat]
+natRange Z = Nil
+natRange (S n) = concat (natRange n) (Cons n Nil)
+
+safeIndex : Nat -> [a] -> Maybe a
+safeIndex _ Nil = Nothing
+safeIndex Z (Cons x _) = Just x
+safeIndex (S n) (Cons _ xs) = safeIndex n xs
+
+-- Symmetric lookup into a lower-triangular adjacency matrix.
+-- lookupLower i j and lookupLower j i return the same edge weight.
+lookupLower : Nat -> Nat -> [[Maybe w]] -> Maybe w
+lookupLower i j matrix =
+  if eq i j
+    then Nothing
+    else
+      let r = case gt i j of True  => i
+                             False => j
+          c = case gt i j of True  => j
+                             False => i in
+      do
+      row <- safeIndex r matrix
+      n   <- join (safeIndex c row)
+      Just n
+
+-- Convert a lower-triangular adjacency matrix to a Graph with Nat nodes.
+fromAdjMatrix : [[Maybe w]] -> Graph Nat w
+fromAdjMatrix matrix =
+  let nodes = natRange (length matrix) in
+  Graph nodes (\i j. lookupLower i j matrix)
+
+-- Map the node type of a graph via an isomorphism pair.
+-- `toB` and `fromB` must be inverses of each other.
+mapNodes : (a -> b) -> (b -> a) -> Graph a w -> Graph b w
+mapNodes toB fromB (Graph nodes adj) =
+  Graph (map toB nodes) (\i j. adj (fromB i) (fromB j))
+
+-- Convert a lower-triangular adjacency matrix to a Graph with a custom node type.
+fromAdjMatrixWith : (Nat -> node) -> (node -> Nat) -> [[Maybe w]] -> Graph node w
+fromAdjMatrixWith toNode fromNode matrix = mapNodes toNode fromNode (fromAdjMatrix matrix)
+
+-- ── BinNat-native matrix builders (no internal Nat) ──────────────────────────
+
+binNatLength : [a] -> BinNat
+binNatLength Nil = Zero'
+binNatLength (Cons _ xs) = succ (binNatLength xs)
+
+binNatRange : BinNat -> [BinNat]
+binNatRange Zero' = Nil
+binNatRange n = concat (binNatRange (pred n)) [pred n]
+
+safeIndexBinNat : BinNat -> [a] -> Maybe a
+safeIndexBinNat _ Nil = Nothing
+safeIndexBinNat Zero' (Cons x _) = Just x
+safeIndexBinNat n (Cons _ xs) = safeIndexBinNat (pred n) xs
+
+lookupLowerBinNat : BinNat -> BinNat -> [[Maybe w]] -> Maybe w
+lookupLowerBinNat i j matrix =
+  if Num.BinNat.eq i j
+    then Nothing
+    else
+      let r = case lt i j of True  => j
+                             False => i
+          c = case lt i j of True  => i
+                             False => j in
+      do
+      row <- safeIndexBinNat r matrix
+      n   <- join (safeIndexBinNat c row)
+      Just n
+
+-- Convert a lower-triangular adjacency matrix to a Graph with BinNat nodes.
+-- No Nat is used internally; all traversal uses BinNat arithmetic.
+fromAdjMatrixBinNat : [[Maybe w]] -> Graph BinNat w
+fromAdjMatrixBinNat matrix =
+  let nodes = binNatRange (binNatLength matrix) in
+  Graph nodes (\i j. lookupLowerBinNat i j matrix)
+
+-- ── Mesh graph builder ────────────────────────────────────────────────────────
+
+-- Row i of the lower-triangular adjacency matrix for a complete mesh graph on n
+-- nodes with the edge (0, n-1) removed.  Row 0 is empty; row n-1 has Nothing in
+-- column 0 (the missing direct edge); all other rows are fully connected with w.
+meshRow : a -> BinNat -> BinNat -> [Maybe a]
+meshRow w n i =
+  if Num.BinNat.eq i Zero'
+    then Nil
+    else if Num.BinNat.eq i (Num.BinNat.pred n)
+    then Cons Nothing (replicate (Num.BinNat.pred i) (Just w))
+    else replicate i (Just w)
+
+completeMeshMatrix : a -> BinNat -> [[Maybe a]]
+completeMeshMatrix w n = map (meshRow w n) (binNatRange n)

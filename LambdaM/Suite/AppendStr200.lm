@@ -1,0 +1,13 @@
+-- Example: strings: 200 appends, then the length.
+-- Engine: Lambda
+module Suite.AppendStr200
+
+import Data.Bool
+
+-- String sibling of SumInt200.lm: Int loop counter, string accumulator. Every
+-- step appends, so every step builds a new string.
+build : Int -> String -> String
+build n acc = if eqInt n 0 then acc else build (subInt n 1) (strAppend acc "ab")
+
+main : Int
+main = strLength (build 200 "")

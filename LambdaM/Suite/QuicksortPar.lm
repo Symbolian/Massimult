@@ -1,0 +1,12 @@
+-- Example: quicksort with both sides independent, on a short list with repeated numbers.
+-- Engine: Lambda
+module Suite.QuicksortPar
+
+import Alg.Quicksort
+
+l : [BinInt]
+l = [8, 15, 3, 6, 2, 10, 17, 1, 5, 11, 13, 7, 9, 14, 4, 12, 19, 18, 16, 20, 6, 3, 9, 7, 2, 5, 8, 14, 17, 1, 12, 11, 13, 10, 4, 16, 15, 18, 19, 20, 3, 7, 5, 9, 2, 6, 4, 1, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 3, 6, 9, 2, 5, 7, 1, 4, 8, 10, 11, 13, 12, 14, 15, 16, 17, 18, 19, 20, 2, 3, 4, 5, 6, 1, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+
+
+main : [BinInt]
+main = quicksortPar l

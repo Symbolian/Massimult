@@ -1,0 +1,15 @@
+-- Example: a loop of 200 additions, the sum a machine integer.
+-- Engine: Lambda
+module Suite.SumInt200
+
+import Num.Nat
+
+-- Machine-int sibling of SumBinInt200.lm: identical Nat loop driver, the
+-- accumulator arithmetic is the strict plusInt primop.
+
+sumTo : Nat -> Int -> Int
+sumTo Z acc = acc
+sumTo (S n) acc = sumTo n (plusInt acc 3)
+
+main : Int
+main = sumTo 200 0

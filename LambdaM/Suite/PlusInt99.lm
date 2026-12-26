@@ -1,0 +1,9 @@
+-- Example: one addition of machine integers.
+-- Engine: Lambda
+module Suite.PlusInt99
+
+-- One addition of machine integers: a single strict primitive, where
+-- Num.BinInt adds digit by digit.
+
+main : Int
+main = plusInt 99 99

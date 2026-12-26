@@ -1,0 +1,8 @@
+-- Example: the factorial of 20 over binary positive numbers (Alg.Faculty).
+-- Engine: Lambda
+module Suite.Faculty20
+
+import Alg.Faculty
+
+
+main = fac 20

@@ -1,0 +1,41 @@
+-- Example: the accumulator quicksort by halves, on an adversarial input of 4000 numbers.
+-- Engine: Lambda
+module Suite.QuicksortAccPar4000
+
+import Num.BinInt
+import Num.BinNat
+import Num.BinPos
+import Data.List
+import Alg.Quicksort
+
+-- Alg.Quicksort.quicksortAccPar with depth 7, on the input of Alg.QuicksortInput.
+binIntListReversed : BinInt -> [BinInt]
+binIntListReversed Zero = Nil
+binIntListReversed n = Cons n (binIntListReversed (pred n))
+
+halve : BinInt -> BinInt
+halve Zero        = Zero
+halve (Pos U)     = Zero
+halve (Pos (O n)) = Pos n
+halve (Pos (I n)) = Pos n
+halve (Neg U)     = Zero
+halve (Neg (O n)) = Zero
+halve (Neg (I n)) = Zero
+
+inputPerfectGo : BinInt -> BinInt -> BinInt -> [BinInt]
+inputPerfectGo Zero  pivot delta = Cons pivot Nil
+inputPerfectGo k     pivot delta =
+  let k1     = pred k in
+  let delta2 = halve delta in
+  Cons pivot
+    (concat
+      (inputPerfectGo k1 (minus pivot delta) delta2)
+      (inputPerfectGo k1 (plus  pivot delta) delta2))
+
+inputPerfect : BinInt -> BinInt -> [BinInt]
+inputPerfect k n =
+  let n2 = halve n in
+  let n4 = halve n2 in
+  concat (inputPerfectGo k n2 n4) (binIntListReversed n)
+main : [BinInt]
+main = quicksortAccPar 7 (inputPerfect 3 4000)

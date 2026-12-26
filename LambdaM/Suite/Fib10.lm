@@ -1,0 +1,8 @@
+-- Example: the tenth Fibonacci number over binary naturals (Alg.Fib).
+-- Engine: Lambda
+module Suite.Fib10
+
+import Alg.Fib
+
+
+main = fib 10

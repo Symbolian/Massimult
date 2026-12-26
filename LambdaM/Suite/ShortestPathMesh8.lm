@@ -1,0 +1,21 @@
+-- Example: the same search on 8 nodes: a search tree that grows factorially while the answer stays the same.
+-- Engine: Lambda
+module Suite.ShortestPathMesh8
+
+import Alg.ShortestPath
+import Data.List
+import Num.BinNat
+import Num.BinInt
+
+-- Suite.ShortestPathMesh at n = 8: the same graph, Kₙ without the edge (0, n-1).
+-- The search tree grows factorially in n while the answer stays Just 2.
+
+weightOps : WeightOps BinInt
+weightOps = WeightOps 0 Num.BinInt.plus (\a b. if Num.BinInt.leq a b then a else b)
+
+run : BinNat -> Maybe BinInt
+run n = shortestPath Num.BinNat.eq weightOps 0 (Num.BinNat.pred n)
+          (fromAdjMatrixBinNat (completeMeshMatrix 1 n))
+
+main : Maybe BinInt
+main = run 8

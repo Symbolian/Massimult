@@ -1,0 +1,70 @@
+-- Example: a segmented sieve of Eratosthenes: the range is cut by halves into independent segments.
+-- Module: no main; run by Suite/SievePar1000.lm
+module Alg.SievePar
+
+import Num.BinNat
+import Num.BinPos
+import Num.Nat
+import Data.List
+import Data.Bool
+
+-- A segmented sieve: the range is cut by halves, and each segment builds its
+-- own range and marks it, one mod per (segment, prime), then a counter walk.
+-- Only the primes <= sqrt(hi) mark, and the segments are disjoint, so they
+-- are independent work.
+remL : BinNat -> [BinNat] -> BinNat -> [BinNat]
+remL Zero' (Cons x xs) p      = Cons Zero' (remL p xs p)
+remL (Pos' k) (Cons x xs) p   = Cons x (remL (pred (Pos' k)) xs p)
+remL Zero' Nil p              = Nil
+remL (Pos' k) Nil p           = Nil
+
+sieveL : [BinNat] -> [BinNat]
+sieveL (Cons Zero' xs)         = sieveL xs
+sieveL (Cons (Pos' k) xs)      = let pk = pred (Pos' k)
+                                 in Cons (Pos' k) (sieveL (remL pk xs pk))
+sieveL Nil                     = Nil
+
+natsRange : BinNat -> BinNat -> [BinNat]
+natsRange lo hi = case Num.BinNat.leq lo hi of
+  True  => Cons lo (natsRange (succ lo) hi)
+  False => Nil
+
+-- mark multiples of prime p in a chunk whose first element value is s
+markChunk : BinNat -> [BinNat] -> BinNat -> [BinNat]
+markChunk (Pos' pp) chunk s =
+  let p = Pos' pp in
+  let pk = pred p in
+  let r = mod s pp in
+  (case r of
+     Zero' => remL Zero' chunk pk
+     Pos' rr => (case minusmb p (Pos' rr) of
+                   Just i0 => remL i0 chunk pk
+                   Nothing => chunk))
+markChunk Zero' chunk s = chunk
+
+markAll : [BinNat] -> [BinNat] -> BinNat -> [BinNat]
+markAll Nil chunk s = chunk
+markAll (Cons p ps) chunk s = markAll ps (markChunk p chunk s) s
+
+filterNZ : [BinNat] -> [BinNat]
+filterNZ Nil = Nil
+filterNZ (Cons Zero' xs) = filterNZ xs
+filterNZ (Cons (Pos' k) xs) = Cons (Pos' k) (filterNZ xs)
+
+chunkSieve : [BinNat] -> BinNat -> BinNat -> [BinNat]
+chunkSieve ps lo hi = filterNZ (markAll ps (natsRange lo hi) lo)
+
+parRange : [BinNat] -> Nat -> BinNat -> BinNat -> [BinNat]
+parRange ps Z lo hi = chunkSieve ps lo hi
+parRange ps (S d) lo hi =
+  let mid = div (plus lo hi) (O U) in
+  let a = parRange ps d lo mid in
+  let b = parRange ps d (succ mid) hi in
+  concat a b
+
+-- smallLimit: search the small primes up to here by the plain sieve;
+-- depth/lo/hi: the segmented sieve over the rest, cut by halves down to `depth`.
+sievePar : BinNat -> Nat -> BinNat -> BinNat -> [BinNat]
+sievePar smallLimit depth lo hi =
+  let smallPrimes = sieveL (natsRange 2 smallLimit) in
+  concat smallPrimes (parRange smallPrimes depth lo hi)

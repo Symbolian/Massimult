@@ -1,3 +1,5 @@
+-- Example: the factorial over binary positive numbers (Num.BinPos), by a tail loop.
+-- Module: no main; run by Suite/Faculty20.lm
 module Alg.Faculty
 
 import Num.BinPos

@@ -12,7 +12,7 @@ This repository holds
 - a reference evaluator for LambdaBase (the engine `Lambda`);
 - the client `LambdaMachine` (`client`);
 - the language server (`lsp`);
-- the standard library (`LambdaM/StdLib`);
+- the standard library (`LambdaM/StdLib`) and examples (`LambdaM/Alg`, `LambdaM/Suite`);
 - a backend for Idris 2 that writes LambdaBase (`idris_backend`).
 
 ## Build
@@ -48,6 +48,14 @@ also the reference endpoint, on engine Lambda: `LambdaMachine run --job DIR --re
 A program on engine Matrima reads its standard input in the endpoint's process: at a terminal and
 with `-t File.lm < input` that is the input given; with commands piped into the interactive mode
 it is not, since those commands and the program's input would share one pipe.
+
+## Examples
+
+`LambdaM/Alg/` and `LambdaM/Suite/` hold LambdaM programs to read and to run: sieves, sorts,
+shortest paths, sums over the number types. The first line of each says what it shows, the
+second what runs it; <https://symbolian.github.io/Massimult/examples.html> lists them.
+
+    build/exec/LambdaMachine -l . -t LambdaM/Suite/Sieve1000.lm
 
 ## Documents
 

@@ -1,0 +1,24 @@
+-- Example: the naive, doubly recursive Fibonacci function, its two calls independent down to a cutoff.
+-- Module: no main; run by Suite/FibPar.lm
+module Alg.FibPar
+
+import Num.BinNat
+import Num.Nat
+import Data.Bool
+
+-- The naive fib, used below the cutoff.
+sfib : BinNat -> BinNat
+sfib n = case Num.BinNat.leq n 1 of
+  True => n
+  False => Num.BinNat.plus (sfib (Num.BinNat.pred n)) (sfib (Num.BinNat.pred (Num.BinNat.pred n)))
+
+-- With a cutoff: fib (n-1) and fib (n-2) are independent work down to depth
+-- `fuel`; below it the plain function.
+pfib : Nat -> BinNat -> BinNat
+pfib Z n = sfib n
+pfib (S d) n = case Num.BinNat.leq n 1 of
+  True => n
+  False =>
+    let a = pfib d (Num.BinNat.pred n) in
+    let b = pfib d (Num.BinNat.pred (Num.BinNat.pred n)) in
+    Num.BinNat.plus a b

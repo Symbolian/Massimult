@@ -1,0 +1,17 @@
+-- Example: the tenth Fibonacci number in machine integers.
+-- Engine: Lambda
+module Suite.FibInt10
+
+import Data.Bool
+
+-- Machine-int sibling of Fib10.lm (Alg.Fib over BinNat): the same accumulator
+-- recursion, counter, arithmetic and guard as strict primitives. Not past
+-- fib 92: fib 93 wraps a 64-bit integer, and the siblings' values would differ.
+fibAcc : Int -> Int -> Int -> Int
+fibAcc n gp p = if eqInt n 0 then plusInt gp p else fibAcc (subInt n 1) p (plusInt gp p)
+
+fib : Int -> Int
+fib n = if leInt n 1 then n else fibAcc (subInt n 2) 0 1
+
+main : Int
+main = fib 10

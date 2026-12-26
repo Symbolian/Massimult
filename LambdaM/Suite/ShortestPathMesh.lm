@@ -1,0 +1,37 @@
+-- Example: the shortest path in a complete graph on 6 nodes with one edge removed, by enumerating every path.
+-- Engine: Lambda
+module Suite.ShortestPathMesh
+
+import Alg.ShortestPath
+import Data.List
+import Num.BinNat
+import Num.BinInt
+
+-- The matrix encodes a complete graph on n nodes with exactly one edge removed:
+-- the direct edge between node 0 and node n-1.
+
+-- Every other pair of nodes is connected with weight 1, so the graph looks like Kₙ
+-- with the single edge (0, n-1) cut out.
+
+-- When shortestPath is asked for the shortest path from 0 to n-1:
+
+-- The direct route does not exist (Nothing in the matrix)
+-- Every one-hop detour through any intermediate node k ∈ {1, …, n-2} has total weight 1 + 1 = 2
+-- There are therefore n-2 shortest paths, all of equal weight
+-- So run n always returns Just 2 for any n ≥ 3 — the answer is independent of n. For n = 2
+-- there is no path at all and the result is Nothing.
+
+-- This makes it a useful correctness probe: the shortestPath must correctly skip
+-- the missing direct edge and find one of the many equally-short two-hop alternatives.
+-- It also stresses the path enumeration in paths as n grows, since it generates an
+-- exponentially larger search tree while the answer stays constant.
+
+weightOps : WeightOps BinInt
+weightOps = WeightOps 0 Num.BinInt.plus (\a b. if Num.BinInt.leq a b then a else b)
+
+run : BinNat -> Maybe BinInt
+run n = shortestPath Num.BinNat.eq weightOps 0 (Num.BinNat.pred n)
+          (fromAdjMatrixBinNat (completeMeshMatrix 1 n))
+
+main : Maybe BinInt
+main = run 6

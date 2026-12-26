@@ -1,0 +1,23 @@
+-- Example: the same graph on 6 nodes by Dijkstra's algorithm.
+-- Engine: Lambda
+module Suite.ShortestPathMeshD
+
+import Alg.ShortestPathDijkstra
+import Data.List
+import Num.BinNat
+import Num.BinInt
+
+-- Same mesh graph as ShortestPathMesh: Kₙ with the edge (0, n-1) removed.
+-- Uses Dijkstra's algorithm (O((V+E) log V)) instead of brute-force path
+-- enumeration (O(V!)).
+
+dijkstraOps : DijkstraOps BinInt
+dijkstraOps = DijkstraOps 0 Num.BinInt.plus
+                (boolsToOrdering Num.BinInt.eq Num.BinInt.leq)
+
+run : BinNat -> Maybe BinInt
+run n = shortestPathDijkstra Num.BinNat.eq dijkstraOps 0 (Num.BinNat.pred n)
+          (fromAdjMatrixBinNat  (completeMeshMatrix 1 n))
+
+main : Maybe BinInt
+main = run 6

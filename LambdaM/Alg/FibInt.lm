@@ -1,0 +1,13 @@
+-- Example: the naive, doubly recursive Fibonacci function over machine integers.
+-- Module: no main
+module Alg.FibInt
+
+import Data.Bool
+
+-- The Int twin of Alg.FibPar's sfib: the naive doubly-recursive fib over the
+-- machine integer (Num.Int.Int), the same recursion.
+sfibInt : Int -> Int
+sfibInt n =
+  if leInt n 1
+    then n
+    else plusInt (sfibInt (subInt n 1)) (sfibInt (subInt n 2))

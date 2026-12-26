@@ -1,0 +1,12 @@
+-- Example: the factorial of 400 as a product by halves (Alg.FacultyPar).
+-- Engine: Lambda
+module Suite.FacPar
+
+import Alg.FacultyPar
+import Num.BinPos
+
+n : BinPos
+n = 400
+
+main : BinPos
+main = prodTree 5 (buildTo n)

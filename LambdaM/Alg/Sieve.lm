@@ -1,3 +1,5 @@
+-- Example: the sieve of Eratosthenes on lists and on lazy streams, over binary naturals, machine integers and unary naturals.
+-- Module: no main; run by Suite/Sieve100.lm and its siblings
 module Alg.Sieve
 
 import Data.Stream

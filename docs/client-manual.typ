@@ -312,6 +312,10 @@ Idris 2 backend. A service needs an account; an endpoint of one's own machine
 needs its program. The client is also an endpoint itself, on engine `Lambda`
 (5.6), so the way a job travels can be tried without any other program.
 
+The examples under `LambdaM/Alg` and `LambdaM/Suite` say in their second line
+what runs them: `Engine: Lambda` is a program this client runs alone,
+`Engine: Matrima` one whose run needs an endpoint.
+
 = 5. The job
 
 This section is the contract between a client and an endpoint, for the

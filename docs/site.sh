@@ -61,6 +61,26 @@ for f in docs/*.typ docs/specs/*.typ; do
     print $t;' "$n" $(cut -f1 "$T/list") < "$T/$n.html" > "$S/$n.html" || { echo "site: $f: the page could not be finished" >&2; exit 1; }
 done
 
+# The examples: the programs under LambdaM/Alg and LambdaM/Suite, by their first two lines
+# (tests/examples says what the lines are and checks them).
+find LambdaM/Alg LambdaM/Suite -name '*.lm' | LC_ALL=C sort > "$T/examples"
+perl -CSD -e '
+  my $src = "https://github.com/Symbolian/Massimult/blob/master/"; my (%rows, @dirs);
+  sub esc { my $s = shift; $s =~ s/&/&amp;/g; $s =~ s/</&lt;/g; $s =~ s/>/&gt;/g; $s }
+  while (my $f = <STDIN>) {
+    chomp $f; open my $in, "<:utf8", $f or die "$f\n"; my $a = <$in>; my $b = <$in>; chomp($a, $b);
+    $a =~ s/^-- Example: // or die "site: $f has no line -- Example:\n";
+    $b =~ s/^-- (Engine|Module): // or die "site: $f has no line -- Engine: or -- Module:\n";
+    my $runs = $1 eq "Module" ? "a module (" . esc($b) . ")" : $b eq "Lambda" ? "runs on engine Lambda" : $b eq "Lambda, long" ? "runs on engine Lambda, for long" : "needs an endpoint: engine " . esc($b);
+    (my $dir = $f) =~ s{/[^/]*$}{}; (my $name = $f) =~ s{.*/}{};
+    push @dirs, $dir unless $rows{$dir}; $a = ucfirst esc($a);
+    $rows{$dir} .= "<tr><td><a href=\"$src$f\"><code>$name</code></a></td><td>$a</td><td>$runs</td></tr>\n";
+  }
+  print "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Massimult: examples</title><link rel=\"stylesheet\" href=\"site.css\"></head><body><p class=\"top\"><a href=\"index.html\">Massimult: the documents</a></p><main>\n<h1>Examples</h1>\n";
+  print "<p>LambdaM programs of <a href=\"https://github.com/Symbolian/Massimult\">the repository</a>. One runs with the client: <code>LambdaMachine -l . -t LambdaM/Suite/Sieve1000.lm</code> evaluates <code>main</code> and prints its value. Engine Lambda is the reference evaluator inside the client; a program that needs an endpoint runs on engine Matrima (the client manual, sections 4 and 6).</p>\n";
+  for my $d (@dirs) { print "<h2 id=\"" . ($d =~ s{/}{-}gr) . "\"><code>$d/</code></h2>\n<table class=\"examples\">\n$rows{$d}</table>\n" }
+  print "</main></body></html>\n";' < "$T/examples" > "$S/examples.html" || exit 1
+
 # The index
 {
   cat << 'EOF'
@@ -76,6 +96,7 @@ EOF
   done < "$T/list"
   cat << 'EOF'
 <tr><td><a href="https://github.com/Symbolian/Massimult/blob/master/docs/Idris2-to-LambdaBase.md">From Idris 2 to LambdaBase</a></td><td>the backend for Idris 2 that writes LambdaBase</td><td></td></tr>
+<tr><td><a href="examples.html">Examples</a></td><td>LambdaM programs to read and to run: sieves, sorts, shortest paths</td><td></td></tr>
 </table>
 </main></body></html>
 EOF

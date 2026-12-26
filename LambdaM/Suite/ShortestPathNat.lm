@@ -1,0 +1,51 @@
+-- Example: four small graphs for the shortest path over unary naturals: a line, a triangle, a disconnected node, source equal to destination.
+-- Engine: Lambda
+module Suite.ShortestPathNat
+
+import Alg.ShortestPathNat
+
+-- Test 1: linear  0 -1- 1 -2- 2
+-- Shortest path 0 → 2 = Just 3
+linearGraph : Graph Nat
+linearGraph = fromAdjMatrix
+  -- (Cons Nil (Cons (Cons (Just 1) Nil) (Cons (Cons Nothing (Cons (Just 2) Nil)) Nil)))
+  [
+    []
+  , [Just 1]
+  , [Nothing, Just 2]
+  ]
+
+test1 : Maybe Nat
+test1 = algorithm 0 2 linearGraph
+
+-- Test 2: triangle  0 -10- 1 -1- 2,  0 -5- 2
+-- Direct edge wins: 0 → 2 = Just 5  (not 11 via 1)
+triangleGraph : Graph Nat
+triangleGraph = fromAdjMatrix
+  [ []
+  , [Just 10]
+  , [Just 5, Just 1]
+  ]
+
+test2 : Maybe Nat
+test2 = algorithm 0 2 triangleGraph
+
+-- Test 3: disconnected — 0 and 1 connected, 2 isolated
+-- No path 0 → 2 = Nothing
+disconnectedGraph : Graph Nat
+disconnectedGraph = fromAdjMatrix
+  [ []
+  , [Just 1]
+  , [Nothing, Nothing]
+  ]
+
+test3 : Maybe Nat
+test3 = algorithm 0 2 disconnectedGraph
+
+-- Test 4: source equals destination → Just 0
+test4 : Maybe Nat
+test4 = algorithm 0 0 linearGraph
+
+data Unit = Unit
+
+main = {test1, test2, test3, test4}

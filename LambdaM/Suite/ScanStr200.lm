@@ -1,0 +1,17 @@
+-- Example: strings: the sum of the code points at every index.
+-- Engine: Lambda
+module Suite.ScanStr200
+
+import Data.Bool
+
+build : Int -> String -> String
+build n acc = if eqInt n 0 then acc else build (subInt n 1) (strAppend acc "ab")
+
+-- Reading: the sum of codePointAt over every index of one string.
+sumCp : String -> Int -> Int -> Int
+sumCp s i acc = if eqInt i (strLength s)
+                  then acc
+                  else sumCp s (plusInt i 1) (plusInt acc (codePointAt i s))
+
+main : Int
+main = sumCp (build 200 "") 0 0

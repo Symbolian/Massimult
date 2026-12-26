@@ -1,0 +1,15 @@
+-- Example: the tenth Fibonacci number in floating point (Double).
+-- Engine: Lambda
+module Suite.FibDouble10
+
+import Data.Bool
+
+-- Double sibling of FibInt10.lm: same accumulator recursion over Double primops.
+fibAcc : Double -> Double -> Double -> Double
+fibAcc n gp p = if eqDouble n 0.0 then plusDouble gp p else fibAcc (subDouble n 1.0) p (plusDouble gp p)
+
+fib : Double -> Double
+fib n = if leDouble n 1.0 then n else fibAcc (subDouble n 2.0) 0.0 1.0
+
+main : Double
+main = fib 10.0

@@ -1,0 +1,14 @@
+-- Example: the textbook quicksort on 50 numbers in descending order.
+-- Engine: Lambda
+module Suite.Quicksort50
+
+import Alg.Quicksort
+
+
+binIntListReversed : BinInt -> [BinInt]
+binIntListReversed Zero = Nil
+binIntListReversed n = Cons n (binIntListReversed (pred n))
+
+
+main : [BinInt]
+main = quicksort leq (binIntListReversed 50)

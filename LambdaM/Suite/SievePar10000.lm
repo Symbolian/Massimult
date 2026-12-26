@@ -1,0 +1,9 @@
+-- Example: the primes up to 10000 by the segmented sieve (Alg.SievePar).
+-- Engine: Lambda
+module Suite.SievePar10000
+
+import Alg.SievePar
+import Num.BinNat
+
+main : [BinNat]
+main = sievePar 100 5 101 10000

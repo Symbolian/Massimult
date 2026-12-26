@@ -1,0 +1,34 @@
+rm -rf build
+mkdir -p build
+
+# Every program under LambdaM/Alg and LambdaM/Suite is an example. Its first line says what
+# it shows, its second what runs it; docs/site.sh makes the examples' page from the two.
+#   -- Engine: Lambda          it runs here, on engine Lambda: its value is in `expected`
+#   -- Engine: Lambda, long    it compiles here; its run is too long for a test
+#   -- Engine: Matrima (WHY)   it compiles here; its run needs an endpoint
+#   -- Module: ...             it has no main and loads here
+# A program without the two lines, or with a second line that is none of these, is named as
+# such, so the case fails. Input for a program that reads: input/MODULE.txt.
+value() { tail -n 1 "$1" | cut -c1-60; }
+for f in $(cd ../.. && find LambdaM/Alg LambdaM/Suite -name '*.lm' | LC_ALL=C sort); do
+  first=$(sed -n 1p "../../$f"); second=$(sed -n 2p "../../$f")
+  module=$(sed -n 's/^module  *//p' "../../$f" | head -n 1)
+  in=/dev/null; [ -f "input/$module.txt" ] && in=input/$module.txt
+  case $first in
+    "-- Example: "?*) ;;
+    *) echo "$f: the first line is no '-- Example: ...'"; continue;;
+  esac
+  case $second in
+    "-- Engine: Lambda")
+      $1 -l ../../ -t "../../$f" < "$in" > build/out 2>&1; rc=$?
+      echo "$f: status $rc, $(cksum < build/out | cut -d' ' -f1,2), value $(value build/out)";;
+    "-- Engine: Lambda, long" | "-- Engine: Matrima ("*")")
+      $1 -l ../../ --emitLB build/lbs "../../$f" < /dev/null > build/out 2>&1; rc=$?
+      if [ $rc = 0 ] && [ -f "build/lbs/$module.lbs" ]; then echo "$f: compiles"; else echo "$f: does NOT compile"; cat build/out; fi;;
+    "-- Module: "?*)
+      $1 -l ../../ --emitLB build/lbs "../../$f" < /dev/null > build/out 2>&1; rc=$?
+      if [ $rc = 0 ] && grep -q 'a module without main loads' build/out; then echo "$f: loads"; else echo "$f: does NOT load as a module without main"; cat build/out; fi;;
+    *) echo "$f: the second line is no '-- Engine: ...' and no '-- Module: ...'";;
+  esac
+done
+rm -rf build

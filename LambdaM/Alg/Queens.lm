@@ -1,0 +1,38 @@
+-- Example: the n-queens count: all placements of n queens on an n x n board.
+-- Module: no main
+module Alg.Queens
+
+import Data.Bool
+import Data.List
+import Num.BinNat
+
+--------------------------------------------------------------------------------
+-- BinNat: the n-queens count -- all placements of n queens on an n x n board,
+-- one per row, no two on a column or a diagonal.
+
+-- A board is the columns placed so far, the nearest row first; d is the row
+-- distance from the head. BinNat's minus is partial: a diagonal is q + d == c.
+safe : BinNat -> BinNat -> [BinNat] -> Bool
+safe q d Nil = True
+safe q d (Cons c cs) =
+  if Num.BinNat.eq q c
+    then False
+    else if Num.BinNat.eq (Num.BinNat.plus q d) c
+      then False
+      else if Num.BinNat.eq (Num.BinNat.plus c d) q
+        then False
+        else safe q (Num.BinNat.succ d) cs
+
+-- The solutions that fill `rows` more rows, trying the columns c, c-1, ... 1 in
+-- the next row: one recursive call for the row below, one for the next column.
+countFrom : BinNat -> BinNat -> BinNat -> [BinNat] -> BinNat
+countFrom nq Zero' c board = 1
+countFrom nq (Pos' r) Zero' board = Zero'
+countFrom nq (Pos' r) (Pos' c) board =
+  let rest = countFrom nq (Pos' r) (Num.BinNat.pred (Pos' c)) board in
+  if safe (Pos' c) 1 board
+    then Num.BinNat.plus (countFrom nq (Num.BinNat.pred (Pos' r)) nq (Cons (Pos' c) board)) rest
+    else rest
+
+queens : BinNat -> BinNat
+queens n = countFrom n n n Nil

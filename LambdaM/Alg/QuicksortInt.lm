@@ -1,0 +1,47 @@
+-- Example: the adversarial quicksort input and a comparison, over machine integers.
+-- Module: no main
+module Alg.QuicksortInt
+
+import Data.Bool
+import Data.List
+import Data.Ordering
+
+using [ | Int]
+
+-- The Int twin of Alg.QuicksortInput (and of Num.BinInt.compare): the same
+-- adversarial input generator over the machine integer.
+
+compareInt : Int -> Int -> Ordering
+compareInt x y =
+  if ltInt x y
+    then LT
+    else if eqInt x y
+      then EQ
+      else GT
+
+intListReversed : Int -> [Int]
+intListReversed n =
+  if eqInt n 0
+    then Nil
+    else Cons n (intListReversed (subInt n 1))
+
+halveInt : Int -> Int
+halveInt n = quotInt n 2
+
+inputPerfectGoInt : Int -> Int -> Int -> [Int]
+inputPerfectGoInt k pivot delta =
+  if eqInt k 0
+    then Cons pivot Nil
+    else
+      let k1     = subInt k 1 in
+      let delta2 = halveInt delta in
+      Cons pivot
+        (concat
+          (inputPerfectGoInt k1 (subInt  pivot delta) delta2)
+          (inputPerfectGoInt k1 (plusInt pivot delta) delta2))
+
+inputPerfectInt : Int -> Int -> [Int]
+inputPerfectInt k n =
+  let n2 = halveInt n in
+  let n4 = halveInt n2 in
+  concat (inputPerfectGoInt k n2 n4) (intListReversed n)

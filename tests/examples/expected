@@ -1,0 +1,49 @@
+LambdaM/Alg/Faculty.lm: loads
+LambdaM/Alg/FacultyPar.lm: loads
+LambdaM/Alg/Fib.lm: loads
+LambdaM/Alg/FibInt.lm: loads
+LambdaM/Alg/FibPar.lm: loads
+LambdaM/Alg/Queens.lm: loads
+LambdaM/Alg/Quicksort.lm: loads
+LambdaM/Alg/QuicksortInput.lm: loads
+LambdaM/Alg/QuicksortInt.lm: loads
+LambdaM/Alg/ShortestPath.lm: loads
+LambdaM/Alg/ShortestPathDijkstra.lm: loads
+LambdaM/Alg/ShortestPathInt.lm: loads
+LambdaM/Alg/ShortestPathNat.lm: loads
+LambdaM/Alg/ShortestPathSeq.lm: loads
+LambdaM/Alg/Sieve.lm: loads
+LambdaM/Alg/SievePar.lm: loads
+LambdaM/Suite/AppendStr200.lm: status 0, 3065087771 5, value 400
+LambdaM/Suite/DropStr200.lm: status 0, 3065087771 5, value 400
+LambdaM/Suite/FacDouble20.lm: status 0, 1102114598 21, value 2.43290200817664e18
+LambdaM/Suite/FacInt20.lm: status 0, 3009914906 21, value 2432902008176640000
+LambdaM/Suite/FacPar.lm: status 0, 4011569430 871, value 640345228466238952623479703195030058507025830260029594586844
+LambdaM/Suite/Faculty20.lm: status 0, 3009914906 21, value 2432902008176640000
+LambdaM/Suite/Fib10.lm: status 0, 2297587593 4, value 55
+LambdaM/Suite/FibDouble10.lm: status 0, 2548217528 6, value 55.0
+LambdaM/Suite/FibInt10.lm: status 0, 2297587593 4, value 55
+LambdaM/Suite/FibPar.lm: status 0, 3951335411 8, value 196418
+LambdaM/Suite/PlusInt99.lm: status 0, 4094297488 5, value 198
+LambdaM/Suite/Quicksort50.lm: status 0, 1836592989 193, value [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 
+LambdaM/Suite/Quicksort500.lm: status 0, 958918209 2409, value [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 
+LambdaM/Suite/QuicksortAcc4000.lm: status 0, 805822533 22982, value [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 
+LambdaM/Suite/QuicksortAccPar4000.lm: status 0, 805822533 22982, value [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 
+LambdaM/Suite/QuicksortPar.lm: status 0, 1561032098 357, value [1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4,
+LambdaM/Suite/QuicksortPar4000.lm: status 0, 805822533 22982, value [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 
+LambdaM/Suite/QuicksortPar700.lm: status 0, 3339915768 3467, value [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 
+LambdaM/Suite/ScanStr200.lm: status 0, 4040995562 7, value 39000
+LambdaM/Suite/ShortestPathMesh.lm: status 0, 3326469009 8, value Just 2
+LambdaM/Suite/ShortestPathMesh8.lm: status 0, 3326469009 8, value Just 2
+LambdaM/Suite/ShortestPathMeshD.lm: status 0, 3326469009 8, value Just 2
+LambdaM/Suite/ShortestPathNat.lm: status 0, 1512764337 35, value {Just 3, Just 5, Nothing, Just 0}
+LambdaM/Suite/Sieve100.lm: status 0, 1982710724 98, value [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53,
+LambdaM/Suite/Sieve1000.lm: status 0, 1708733653 813, value [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53,
+LambdaM/Suite/SieveIO.lm: status 0, 4228215144 86, value 14
+LambdaM/Suite/SieveInt1000.lm: status 0, 1708733653 813, value [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53,
+LambdaM/Suite/SieveNat1000.lm: status 0, 1708733653 813, value [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53,
+LambdaM/Suite/SievePar1000.lm: status 0, 1708733653 813, value [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53,
+LambdaM/Suite/SievePar10000.lm: status 0, 1765563650 7179, value [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53,
+LambdaM/Suite/SumBinInt200.lm: status 0, 615204865 5, value 600
+LambdaM/Suite/SumDouble200.lm: status 0, 2322518213 7, value 600.0
+LambdaM/Suite/SumInt200.lm: status 0, 615204865 5, value 600
