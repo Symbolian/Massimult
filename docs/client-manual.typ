@@ -183,8 +183,9 @@ There are three packages, each a file in this directory and a name in
   [`massimult-lsp.ipkg`], [`massimult-lsp`], [the language server, `lsp/`],
 )
 
-`pack build` and `pack typecheck` take the file, `pack install-app` (1.4)
-takes the name. The library has no program;
+`pack build` and `pack typecheck` take the file; the commands of pack that
+install take the name, and are not the way to the client (1.4). The library
+has no program;
 `pack --no-prompt typecheck massimult.ipkg` checks it alone.
 
 A build leaves the starter `build/exec/LambdaMachine` and beside it the
@@ -231,11 +232,12 @@ is in use at once. The second line belongs in the shell's profile, with the
 directory written out. The language server is linked the same way.
 
 #note[
-`pack --no-prompt install-app lambdamachine` installs the client too, but for
-use in this directory and below only. The starter it writes to `~/.local/bin`
-asks pack for the program at each call, and pack knows the package from this
-directory's `pack.toml`: called elsewhere, the starter says that the package
-is not built or not installed.
+`pack --no-prompt install-app lambdamachine` is no way to the same end. It
+builds the client and writes a starter of its own to `~/.local/bin`, which
+asks pack for the program's place at each call. For this package, which
+`pack.toml` gives as a directory, pack (as of March 2026) names a new place at
+every call, so that starter never finds the program: it says that the package
+is not built or not installed, in this directory as in any other.
 ]
 
 = 2. Running a program
