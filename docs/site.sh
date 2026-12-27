@@ -17,9 +17,10 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 cat > "$T/list" << 'EOF'
 lambdam-language-manual	LambdaM, the source language
 lambdabase-language-manual	LambdaBase, the core language that LambdaM is compiled to
-client-manual	the client: building, the options, the interactive mode, the two engines, the job and its result
+client-manual	the client: building, the options, the interactive mode, the two engines, a service
 typechecking-spec	the static semantics of LambdaM
 primitive-semantics-spec	what each primitive operation yields
+endpoint-protocol-spec	the job a client hands to an endpoint, its result, the routes of a service
 lambdabase-toolchain-concept	the design of the loader for <code>.lbs</code> files
 EOF
 
@@ -77,7 +78,7 @@ perl -CSD -e '
     $rows{$dir} .= "<tr><td><a href=\"$src$f\"><code>$name</code></a></td><td>$a</td><td>$runs</td></tr>\n";
   }
   print "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Massimult: examples</title><link rel=\"stylesheet\" href=\"site.css\"></head><body><p class=\"top\"><a href=\"index.html\">Massimult: the documents</a></p><main>\n<h1>Examples</h1>\n";
-  print "<p>LambdaM programs of <a href=\"https://github.com/Symbolian/Massimult\">the repository</a>. One runs with the client: <code>LambdaMachine -l . -t LambdaM/Suite/Sieve1000.lm</code> evaluates <code>main</code> and prints its value. Engine Lambda is the reference evaluator inside the client; a program that needs an endpoint runs on engine Matrima (the client manual, sections 4 and 6).</p>\n";
+  print "<p>LambdaM programs of <a href=\"https://github.com/Symbolian/Massimult\">the repository</a>. One runs with the client: <code>LambdaMachine -l . -t LambdaM/Suite/Sieve1000.lm</code> evaluates <code>main</code> and prints its value. Engine Lambda is the reference evaluator inside the client; a program that needs an endpoint runs on engine Matrima (the client manual, sections 4 and 5).</p>\n";
   for my $d (@dirs) { print "<h2 id=\"" . ($d =~ s{/}{-}gr) . "\"><code>$d/</code></h2>\n<table class=\"examples\">\n$rows{$d}</table>\n" }
   print "</main></body></html>\n";' < "$T/examples" > "$S/examples.html" || exit 1
 

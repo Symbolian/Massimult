@@ -58,9 +58,9 @@ module is entered there.
 
 Engine `Lambda` is the reference evaluator in this repository. Engine `Matrima` is not here:
 the client reaches it through an endpoint, a program called as
-`PROGRAM run --job DIR --result DIR` (`docs/client-manual`, section 5). The client itself is the
-reference endpoint, on engine `Lambda`; `tests/endpoint` runs jobs against it. A change to the
-job's form changes `Massimult.Job`, the manual's section 5 and that test together, and the
+`PROGRAM run --job DIR --result DIR` (`docs/specs/endpoint-protocol-spec`). The client itself
+is the reference endpoint, on engine `Lambda`; `tests/endpoint` runs jobs against it. A change
+to the job's form changes `Massimult.Job`, that specification and the test together, and the
 protocol's version when an old endpoint could misread the new form.
 
 ## Documents
@@ -69,7 +69,9 @@ The documents are the single source of what they say; code and comments cite the
 A change to the language changes its manual in the same commit: `docs/lambdam-language-manual`
 (LambdaM), `docs/lambdabase-language-manual` (LambdaBase), `docs/specs/typechecking-spec` (the
 static semantics), `docs/specs/primitive-semantics-spec` (what each primitive yields; engine
-`Lambda` is checked against it by the `roundtrip_prim_*` cases).
+`Lambda` is checked against it by the `roundtrip_prim_*` cases). The client manual is for the
+user of the client; what a client and an endpoint exchange is
+`docs/specs/endpoint-protocol-spec`.
 
 ## Conventions
 

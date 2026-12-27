@@ -85,7 +85,7 @@
 // centre it on: there the same facts are a heading and a table.
 #let web = sys.inputs.at("web", default: "") != ""
 #let doc-title = [Massimult Client Manual]
-#let doc-subtitle = [building the client, running programs, the endpoint and its jobs]
+#let doc-subtitle = [building the client, running programs, the two engines, a service]
 #let doc-facts = (
   ([Version], [1.0]),
   ([Date], [2026-12-27]),
@@ -121,12 +121,13 @@
 }
 
 This manual is for the user of the client `LambdaMachine`: how to build it,
-how to run a program with it, what its two engines are, and what travels
-between the client and an endpoint. The languages have their own reports:
+how to run a program with it, what its two engines are, and how it reaches
+an endpoint or a service. The languages have their own reports:
 `docs/lambdam-language-manual` (LambdaM), `docs/lambdabase-language-manual`
 (LambdaBase), `docs/specs/typechecking-spec` and
 `docs/specs/primitive-semantics-spec` (the rules); the way from Idris 2 is
-`docs/Idris2-to-LambdaBase.md`.
+`docs/Idris2-to-LambdaBase.md`. What a client and an endpoint exchange is a
+specification of its own, `docs/specs/endpoint-protocol-spec`.
 
 = 1. Building
 
@@ -142,8 +143,8 @@ between the client and an endpoint. The languages have their own reports:
 
 Three more are needed for a part only:
 
-- `curl`, where the endpoint is a service (section 6);
-- `jq`, for the tests (section 7);
+- `curl`, where the endpoint is a service (section 5);
+- `jq`, for the tests (section 6);
 - `typst` and `perl`, for the documents (`sh docs/build.sh`,
   `sh docs/site.sh`).
 
@@ -162,7 +163,7 @@ pack --no-prompt build massimult-lsp.ipkg     # build/exec/massimult-lsp
 ]
 
 `LambdaMachine` is the client, `massimult-lsp` the language server for
-LambdaM (section 8). The backend for Idris 2 is a program of its own under
+LambdaM (section 7). The backend for Idris 2 is a program of its own under
 `idris_backend/`; `docs/Idris2-to-LambdaBase.md`, section 7, builds it.
 
 The first build takes long: pack builds the compiler and the libraries
@@ -355,7 +356,7 @@ Engine `Matrima` is the parallel machine. The client does not contain it: it
 reaches it through an _endpoint_, which takes a job (the options and
 the program as LambdaBase text) and gives back a result (the value as a
 LambdaBase term and the figures of the run). An endpoint is a program of the
-same machine or a service (section 6): a name that begins with `https://` is
+same machine or a service (section 5): a name that begins with `https://` is
 a service, any other a program. The endpoint is
 
 + what `--endpoint` names (in the interactive mode `:p endpoint=NAME`),
@@ -384,148 +385,32 @@ Four things can come back in place of a value:
 When the endpoint cannot be started the client says so and ends with
 status 1.
 
+The form of a job and of its result is the matter of
+`docs/specs/endpoint-protocol-spec`, for whoever writes an endpoint or another
+client.
+
 == 4.3 What runs without an endpoint
 
 Everything but engine `Matrima`: loading and type checking, the interactive
 mode, evaluation on engine `Lambda`, `--emitLB`, the language server and the
 Idris 2 backend. A service needs an account; an endpoint of one's own machine
-needs its program. The client is also an endpoint itself, on engine `Lambda`
-(5.6), so the way a job travels can be tried without any other program.
+needs its program. The client is also an endpoint itself, on engine `Lambda`,
+so the way a job travels can be tried without any other program:
+
+#rules[
+```
+LambdaMachine -l . -t -n Matrima --endpoint build/exec/LambdaMachine File.lm
+```
+]
+
+As an endpoint it has its default profile only and applies no limits
+(`docs/specs/endpoint-protocol-spec`, section 7).
 
 The examples under `LambdaM/Alg` and `LambdaM/Suite` say in their second line
 what runs them: `Engine: Lambda` is a program this client runs alone,
 `Engine: Matrima` one whose run needs an endpoint.
 
-= 5. The job
-
-This section is the contract between a client and an endpoint, for the
-writer of either. `src/Massimult/Job.idr` reads and writes the files,
-`src/Massimult/Endpoint.idr` calls a local endpoint, and `tests/endpoint`
-shows a job and its results.
-
-== 5.1 The call
-
-#rules[
-```
-PROGRAM run --job DIR --result DIR
-```
-]
-
-The endpoint reads the job from the one directory and writes the result into
-the other; both exist when it is called. It ends with status 0 when it has
-written a result, whatever the result says. Its standard streams are the
-client's: what the program of the job prints appears as it runs, and what it
-reads is the client's input.
-
-#rules[
-```
-job directory      options.json   the options
-                   program.lbs    the program
-result directory   result.json    the status, the figures
-                   value.lbs      the value, when the status is ok
-```
-]
-
-Program and value travel as LambdaBase text, never inside JSON.
-
-== 5.2 options.json
-
-#rules[
-```
-{
-  "protocol": 1,
-  "client": "0.4.0",
-  "stdlib": "9f0c…",
-  "threads": 0,
-  "profile": "",
-  "hints": [],
-  "roots": ["Data.Bool"],
-  "limits": {"wall-seconds": 60, "cells": 100000000}
-}
-```
-]
-
-#table(
-  columns: (auto, 1fr), stroke: 0.4pt + luma(200), inset: 5pt,
-  fill: (_, y) => if y == 0 { luma(240) },
-  [key], [meaning],
-  [`protocol`], [the version of this form, 1. An endpoint refuses another one.],
-  [`client`], [the client's version, a text],
-  [`stdlib`], [the digest of the client's standard library (`--stdlibDigest` prints it), or `""`. An endpoint that holds library code of its own uses it only for a client with the same library.],
-  [`threads`], [workers; 0 leaves the number to the endpoint],
-  [`profile`], [one of the endpoint's profiles by name; `""` is its default],
-  [`hints`], [the lines for the endpoint that the program's files carry (the LambdaBase manual, section 12), each as its text alone; those of the source first, then those of `--hint`. What they say is the endpoint's own matter.],
-  [`roots`], [the modules the program holds whole (`--keepModule`, or what the endpoint asked for)],
-  [`limits`], [what the run may take at most, each key optional: `core-seconds`, `wall-seconds`, `memory-kib`, `cells`, `output-bytes`, `value-bytes`. A key that is left out leaves that limit to the endpoint.],
-)
-
-The form is closed: an endpoint refuses a key it does not know, and a number
-that is not whole where a count stands.
-
-== 5.3 program.lbs
-
-One LambdaBase module in format 2 (`docs/lambdabase-language-manual`, section
-13) with a `(main NAME)` header and no imports: the program is whole, the
-functions of the standard library that it reaches included, and those of the
-modules named in `roots`. It carries no lines for the endpoint; they are in the options.
-
-== 5.4 result.json
-
-#rules[
-```
-{
-  "status": "ok",
-  "figures": {"reduction-ms": 0.41, "wall-ms": 12.7, "core-seconds": 0,
-              "rewrites": 94, "transport": 0, "threads": 1, "memory-kib": 0},
-  "limits": {}
-}
-```
-]
-
-#table(
-  columns: (auto, 1fr), stroke: 0.4pt + luma(200), inset: 5pt,
-  fill: (_, y) => if y == 0 { luma(240) },
-  [key], [meaning],
-  [`status`], [`ok`: a value came back, in `value.lbs`. `error`: the evaluation ended with an error of the program. `killed`: the endpoint ended the run. `needs-modules`: the program has to come again with the modules of `needs` whole. `refused`: the endpoint did not take the job.],
-  [`error`], [with `error` and `refused`: `name`, the name of the evaluation error or a code of the endpoint (`protocol`, `profile`, `job`, …); `text`, optional, the program's own text or the reason of a refusal; `incident`, optional, a number under which the endpoint kept the details],
-  [`killed`], [with `killed`: `quota`, `time`, `memory`, `output` or `cancelled`],
-  [`needs`], [with `needs-modules`: the modules, by name],
-  [`figures`], [of a job that ran: `reduction-ms`, the time of the reduction alone; `wall-ms`, the time of the whole job at the endpoint; `core-seconds`; `rewrites` and `transport`, the steps of the evaluation; `threads`, the workers; `memory-kib`],
-  [`limits`], [the limits that applied, with the keys of the options],
-)
-
-This form is closed too: a client refuses a key or a status it does not
-know.
-
-== 5.5 value.lbs
-
-One LambdaBase term, the normal form of `main`, in the term syntax of the
-program. The client reads it back with the types of the program, which never
-left it. Three forms occur in a value only
-(`docs/lambdabase-language-manual`, section 13.4): `(double-bits HEX)` for a
-double that has no numeral, `(handle KIND N)` for a file, a socket or a store
-that the value still holds, and `(hole <function>)` where the value is a
-function.
-
-== 5.6 The reference endpoint
-
-The client is an endpoint on engine `Lambda`:
-
-#rules[
-```
-LambdaMachine run --job DIR --result DIR
-LambdaMachine -t -n Matrima --endpoint build/exec/LambdaMachine File.lm
-```
-]
-
-It has its default profile only and applies no limits; of the figures it
-knows the rewrites and the times. An error of the program ends its run
-without a name, since engine `Lambda` ends with a message. It is there to
-check a client and to show the form; `tests/endpoint` runs a job by hand, the
-three refusals, and the answers of an endpoint that asks for modules, ends a
-run and names an error.
-
-= 6. A service
+= 5. A service
 
 A service is an endpoint behind an address: it takes the same job over HTTPS,
 runs it when its turn in the service's one queue has come, and charges the
@@ -538,7 +423,7 @@ MATRIMA_ENDPOINT=https://HOST/v1 LambdaMachine -l . -n Matrima File.lm
 ```
 ]
 
-== 6.1 The token
+== 5.1 The token
 
 An account has a _token_, 64 hex digits, which the service's operator hands
 out; whoever holds it spends the account's quota. The client reads it from the
@@ -551,7 +436,7 @@ The transport is the program `curl`, which must be installed. The client holds
 it to `https`; which certificates it trusts is curl's own matter
 (`CURL_CA_BUNDLE` names another bundle).
 
-== 6.2 What a job at a service may do
+== 5.2 What a job at a service may do
 
 A job at a service runs a stranger's program beside other accounts' jobs, so
 it has less than at an endpoint of one's own machine:
@@ -562,47 +447,44 @@ it has less than at an endpoint of one's own machine:
 - _Standard input comes with the job._ With `-t File.lm` the client sends its
   standard input along, read to its end before the job leaves, unless it is a
   terminal; a job has no other input. In the interactive mode a job gets none.
-- _Limits._ `GET /capabilities` names the largest limits a job can ask for
-  (`--limit`, `--threads`) and what a job gets where it asks for nothing. At
+- _Limits._ The service names the largest limits a job can ask for
+  (`--limit`, `--threads`) and what a job gets where it asks for nothing (5.4). At
   its limit a run ends: the result has the status `killed` with the cause
   (`quota`, `time`, `memory`, `output`, `cancelled`), and the output so far
   stays.
 - _One job an account._ While an account has a job that is not done, a second
   one is refused.
 
-== 6.3 What a job costs
+== 5.3 What a job costs
 
 A job is charged the CPU time of its whole run in core-seconds: reading the
 program, compiling it, the reduction on all its workers, reading the value
 back. Waiting in the queue costs nothing. Every end charges, a refusal by the
 runner and a kill included. The result's figure `core-seconds` is what was
-charged; `GET /account` shows the quota and what is used.
+charged; the account shows the quota and what is used (5.4).
 
-== 6.4 The routes
+== 5.4 The account and the limits
 
-All under the service's address, each with the header `Authorization: Bearer
-TOKEN`. A job that is not the caller's does not exist for him.
+The client has no command for the account and the service's limits; the
+service answers both over HTTPS, here with `curl`. The token comes from its
+file, so it stands on no command line:
 
-#table(
-  columns: (auto, 1fr), stroke: 0.4pt + luma(200), inset: 5pt,
-  fill: (_, y) => if y == 0 { luma(240) },
-  [route], [answer],
-  [`GET /capabilities`], [`protocols`, `profiles`, `largest` (the largest limits and workers), `defaults`, `max-program-bytes`, `max-stdin-bytes`],
-  [`POST /jobs`], [a multipart form with the parts `options` and `program` (5.2, 5.3) and, if the job has input, `stdin`. 202 with `{"id": ..., "position": ...}`; 400 not a job; 401 no account for the token; 402 the quota is used up; 411 no length; 413 too large; 429 the account has a job that is not done],
-  [`GET /jobs/ID?wait=S`], [`state` (`queued`, `running`, `done`), `position` (the jobs before this one), `core-seconds`, and `result` (5.4) when the job is done. With `wait` the answer comes when the job is done, or after S seconds (60 at most)],
-  [`GET /jobs/ID/output?from=N`], [the bytes the program wrote to its standard output, from byte N],
-  [`GET /jobs/ID/value`], [the value's term (5.5), of a job with the status `ok`],
-  [`DELETE /jobs/ID`], [ends the job; the time used is charged],
-  [`GET /account`], [`name`, `quota-core-seconds`, `used-core-seconds`, `job-core-seconds` (the most one job may take)],
-)
+#rules[
+```
+T=~/.config/matrima/token
+auth() { printf 'header = "Authorization: Bearer %s"\n' "$(cat $T)"; }
+auth | curl -s -K - https://HOST/v1/account
+auth | curl -s -K - https://HOST/v1/capabilities
+```
+]
 
-An id is 32 hex digits; the client checks the form before it puts one into an
-address. The client's own way through the routes: it posts the job, asks for
-its state with `wait=30` until it is done, after each answer fetches the
-output since the last byte and writes it to its standard output, and at the
-end reads the result and, if there is one, the value.
+`/account` gives the account's name, its quota in core-seconds, what is used
+of it and the most one job may take. `/capabilities` gives the service's
+protocols and profiles, the largest limits and workers a job can ask for, and
+what a job gets where it asks for nothing. All the routes, for the writer of a
+client: `docs/specs/endpoint-protocol-spec`, section 8.
 
-= 7. Tests
+= 6. Tests
 
 #rules[
 ```
@@ -616,7 +498,7 @@ build/exec/runtests $(pwd)/../build/exec/LambdaMachine --only roundtrip_io
 Each directory under `tests/` is a case: `run` is its script, `expected` what
 it must print. `--only` takes a part of a case's name.
 
-= 8. The language server
+= 7. The language server
 
 `massimult-lsp` is a language server for LambdaM over standard input and
 output (its sources are in `lsp/`). It gives diagnostics, hover (the type at

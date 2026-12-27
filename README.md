@@ -25,8 +25,9 @@ compiler and the libraries are built before the client.
     pack --no-prompt build lambdamachine.ipkg     # build/exec/LambdaMachine
     pack --no-prompt build massimult-lsp.ipkg     # build/exec/massimult-lsp
 
-[The client manual](https://symbolian.github.io/Massimult/client-manual.html#s1), section 1, has the rest: what each part needs, the three packages, and how
-the client comes onto the search path.
+[The client manual](https://symbolian.github.io/Massimult/client-manual.html#s1), section 1,
+has the rest: what each part needs, the three packages, and how the client comes onto the
+search path.
 
 ## Use
 
@@ -46,9 +47,10 @@ program that takes a job (the options and the program as LambdaBase text) and gi
 `$MATRIMA_ENDPOINT`, else as `$MATRIMA_HOME/bin/matrima-job`, else as `matrima-job` on the search
 path. A name that begins with `https://` is a service: the job goes there over HTTPS (the program
 `curl`), with the token of the file `$MATRIMA_TOKEN` names, else of `~/.config/matrima/token`
-(`docs/client-manual`, section 6). This client is
+(`docs/client-manual`, section 5). This client is
 also the reference endpoint, on engine Lambda: `LambdaMachine run --job DIR --result DIR`
-(`tests/endpoint` shows a job and its result).
+(`tests/endpoint` shows a job and its result; `docs/specs/endpoint-protocol-spec` is the
+contract between a client and an endpoint).
 A program on engine Matrima reads its standard input in the endpoint's process: at a terminal and
 with `-t File.lm < input` that is the input given; with commands piped into the interactive mode
 it is not, since those commands and the program's input would share one pipe.
@@ -68,7 +70,7 @@ from this branch.
 
 - [the client manual](https://symbolian.github.io/Massimult/client-manual.html)
   (`docs/client-manual.typ`): building, the options, the interactive mode, the two engines,
-  the job and its result;
+  a service;
 - the two languages: [LambdaM](https://symbolian.github.io/Massimult/lambdam-language-manual.html)
   (`docs/lambdam-language-manual.typ`) and
   [LambdaBase](https://symbolian.github.io/Massimult/lambdabase-language-manual.html)
@@ -77,6 +79,9 @@ from this branch.
   (`docs/specs/typechecking-spec.typ`) and
   [what the primitives yield](https://symbolian.github.io/Massimult/primitive-semantics-spec.html)
   (`docs/specs/primitive-semantics-spec.typ`);
+- [the endpoint protocol](https://symbolian.github.io/Massimult/endpoint-protocol-spec.html)
+  (`docs/specs/endpoint-protocol-spec.typ`): the job a client hands to an endpoint, its
+  result, the routes of a service;
 - [the way from Idris 2](docs/Idris2-to-LambdaBase.md), and
   [the design of the `.lbs` loader](https://symbolian.github.io/Massimult/lambdabase-toolchain-concept.html)
   (`docs/lambdabase-toolchain-concept.typ`).
