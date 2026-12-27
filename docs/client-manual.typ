@@ -88,7 +88,7 @@
 #let doc-subtitle = [building the client, running programs, the endpoint and its jobs]
 #let doc-facts = (
   ([Version], [1.0]),
-  ([Date], [2026-12-24]),
+  ([Date], [2026-12-27]),
   ([Status], [Reference — the implementation is the authority]),
 )
 #if web {
@@ -132,10 +132,25 @@ between the client and an endpoint. The languages have their own reports:
 
 == 1.1 What is needed
 
-- #link("https://github.com/stefan-hoeck/idris2-pack")[pack], which installs
-  the Idris 2 compiler that `pack.toml` pins;
+- #link("https://github.com/stefan-hoeck/idris2-pack")[pack], the package
+  manager of Idris 2. Its `INSTALL.md` says how it is installed; it needs
+  `git`, `bash`, Chez Scheme and the headers of GMP. An Idris 2 compiler need
+  not be there: pack builds the one that `pack.toml` pins, and the libraries
+  named there, when it is first called in this directory;
 - a C compiler and GNU make;
-- the headers of GNU readline.
+- the headers of GNU readline, for the interactive mode.
+
+Three more are needed for a part only:
+
+- `curl`, where the endpoint is a service (section 6);
+- `jq`, for the tests (section 7);
+- `typst` and `perl`, for the documents (`sh docs/build.sh`,
+  `sh docs/site.sh`).
+
+On Debian and Ubuntu the packages are named `git`, `build-essential`,
+`chezscheme`, `libgmp-dev`, `libreadline-dev`, `curl` and `jq`. Continuous
+integration builds and tests on Ubuntu 24.04 with Chez Scheme 9.5.4; version
+10.3 is in use as well.
 
 == 1.2 The programs
 
@@ -150,6 +165,43 @@ pack --no-prompt build massimult-lsp.ipkg     # build/exec/massimult-lsp
 LambdaM (section 8). The backend for Idris 2 is a program of its own under
 `idris_backend/`; `docs/Idris2-to-LambdaBase.md`, section 7, builds it.
 
+The first build takes long: pack builds the compiler and the libraries
+before the client. In continuous integration, installing pack and the first
+build take about twenty minutes together; a later build takes what has
+changed. `--no-prompt` lets pack run the client's own build step, the `make`
+of its two C parts under `native/libs/`, without asking.
+
+There are three packages, each a file in this directory and a name in
+`pack.toml`:
+
+#table(
+  columns: (auto, auto, 1fr), stroke: 0.4pt + luma(200), inset: 5pt,
+  fill: (_, y) => if y == 0 { luma(240) },
+  [file], [name], [what it holds],
+  [`massimult.ipkg`], [`massimult`], [the library, `src/`: the front end, LambdaBase, the reference evaluator],
+  [`lambdamachine.ipkg`], [`lambdamachine`], [the client, `client/`],
+  [`massimult-lsp.ipkg`], [`massimult-lsp`], [the language server, `lsp/`],
+)
+
+`pack build` and `pack typecheck` take the file, `pack install-app` (1.4)
+takes the name. The library has no program;
+`pack --no-prompt typecheck massimult.ipkg` checks it alone.
+
+A build leaves the starter `build/exec/LambdaMachine` and beside it the
+directory `build/exec/LambdaMachine_app`, with the program and its C parts:
+the two belong together. The program runs under Chez Scheme and names it by
+the path it had at the build, so a machine that only runs the client needs
+Chez Scheme at the same place; to build there is the surer way.
+
+A first run shows that the client works; this one prints the primes up to
+1000 (section 2 has the options):
+
+#rules[
+```
+build/exec/LambdaMachine -l . -t LambdaM/Suite/Sieve1000.lm
+```
+]
+
 == 1.3 The library path
 
 A program imports modules of the standard library, `LambdaM/StdLib`. `-l DIR`
@@ -159,6 +211,32 @@ with `:` between (`;` on Windows): an import is looked for in each, in that
 order, after the directory of the file that imports it. The LambdaM manual,
 section 4, has the rules in full; a `.lbs` file's imports are looked for under
 `LambdaB/` of the same directories.
+
+== 1.4 The client on the search path
+
+This manual writes `LambdaMachine` for the client; after a build that is
+`build/exec/LambdaMachine`. The starter finds its program beside itself, also
+through a link, so a link in a directory of the search path is enough. The
+directory of pack's own programs, `~/.local/bin`, is one:
+
+#rules[
+```
+ln -s "$(pwd)/build/exec/LambdaMachine" ~/.local/bin/LambdaMachine
+export MASSIMULT_PATH="$(pwd)"       # the library path (1.3)
+```
+]
+
+With both, `LambdaMachine -t File.lm` runs in any directory, and a new build
+is in use at once. The second line belongs in the shell's profile, with the
+directory written out. The language server is linked the same way.
+
+#note[
+`pack --no-prompt install-app lambdamachine` installs the client too, but for
+use in this directory and below only. The starter it writes to `~/.local/bin`
+asks pack for the program at each call, and pack knows the package from this
+directory's `pack.toml`: called elsewhere, the starter says that the package
+is not built or not installed.
+]
 
 = 2. Running a program
 

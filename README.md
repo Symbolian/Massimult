@@ -17,12 +17,16 @@ This repository holds
 
 ## Build
 
-The build needs [pack](https://github.com/stefan-hoeck/idris2-pack), which installs the
-Idris 2 compiler that `pack.toml` pins, a C compiler, GNU make and the headers of GNU
-readline.
+The build needs [pack](https://github.com/stefan-hoeck/idris2-pack), which builds the Idris 2
+compiler that `pack.toml` pins (pack itself needs git, Chez Scheme and the headers of GMP), a
+C compiler, GNU make and the headers of GNU readline. The first build takes long, since the
+compiler and the libraries are built before the client.
 
     pack --no-prompt build lambdamachine.ipkg     # build/exec/LambdaMachine
     pack --no-prompt build massimult-lsp.ipkg     # build/exec/massimult-lsp
+
+[The client manual](https://symbolian.github.io/Massimult/client-manual.html#s1), section 1, has the rest: what each part needs, the three packages, and how
+the client comes onto the search path.
 
 ## Use
 
