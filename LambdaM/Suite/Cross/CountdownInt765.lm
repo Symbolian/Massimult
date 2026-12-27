@@ -1,0 +1,18 @@
+-- Example: Countdown: the classic six-number round over machine integers.
+-- Engine: Lambda, long
+module Suite.Cross.CountdownInt765
+
+import Alg.CountdownInt
+import Data.List
+
+
+using [ | Int]
+
+game : [Int]
+game = [1, 3, 7, 10, 25, 50]
+
+target : Int
+target = 765
+
+main : [Expr]
+main = solveList game target

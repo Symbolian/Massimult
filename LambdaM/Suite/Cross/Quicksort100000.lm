@@ -1,0 +1,11 @@
+-- Example: the accumulator quicksort on an adversarial input of 100000 numbers.
+-- Engine: Lambda, long
+module Suite.Cross.Quicksort100000
+
+import Num.BinInt
+import Data.List
+import Alg.Quicksort
+import Alg.QuicksortInput
+
+main : [BinInt]
+main = quicksortAcc Num.BinInt.compare (inputPerfect 3 100000)

@@ -1,0 +1,16 @@
+-- Example: Countdown: the classic six-number round, 1 3 7 10 25 50 to 765.
+-- Engine: Lambda, long
+module Suite.Cross.Countdown765
+
+import Alg.CountdownNew
+import Data.List
+import Num.BinNat
+
+game : [BinNat]
+game = [1, 3, 7, 10, 25, 50]
+
+target : BinNat
+target = 765
+
+main : [Expr]
+main = solveList game target

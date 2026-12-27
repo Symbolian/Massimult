@@ -1,0 +1,27 @@
+-- Example: Countdown: a five-number round on the earlier solver, the solutions printed as equations.
+-- Engine: Lambda
+module Suite.CountdownHarder2
+
+import Alg.Other.Countdown2
+import Alg.Other.Countdown2Pretty
+import Data.List
+import Num.BinNat
+import Num.BinPos
+
+
+---------------------------
+-- Data (play here)
+-- game   = [1, 3, 7, 10, 25]
+-- target = 100
+
+
+game : [BinNat]
+game = [1, 3, 7, 10, 25]
+
+target : BinNat
+target = 100
+
+---------------------------
+
+main : [PrettySolution]
+main = attachTarget (map fromExpr (run2 game target)) target

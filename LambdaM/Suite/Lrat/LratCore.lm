@@ -1,0 +1,82 @@
+-- Example: the check of an LRAT step by reverse unit propagation: a SAT certificate checker.
+-- Module: no main; run by Suite/Lrat/LratSeq.lm
+module LratCore
+
+import Data.Bool
+import Data.Array
+import LratData
+
+-- An LRAT step is checked by reverse unit propagation over its own hints: assume
+-- every literal of the clause false, then walk the hint clauses in order, each unit
+-- (propagate it) until one is falsified. The hints name clause ids, so a step reads
+-- the database and never another step's result.
+
+data Res = Conflict | Unit Int | Other
+
+grain : Int
+grain = 4
+
+negLit : Int -> Int
+negLit l = subInt 0 l
+
+-- trail holds the literals currently assigned true
+elemI : Int -> [Int] -> Bool
+elemI x [] = False
+elemI x [y | ys] = if eqInt x y then True else elemI x ys
+
+scan : [Int] -> [Int] -> Res -> Res
+scan [] trail acc = acc
+scan [l | ls] trail acc =
+  if elemI l trail
+    then Other
+    else if elemI (negLit l) trail
+           then scan ls trail acc
+           else case acc of
+                  Conflict => scan ls trail (Unit l)
+                  Unit u => Other
+                  Other => Other
+
+propagate : Array [Int] -> [Int] -> [Int] -> Bool
+propagate db [] trail = False
+propagate db [h | hs] trail =
+  case scan (tupleGet db (subInt h 1)) trail Conflict of
+    Conflict => True
+    Unit u => propagate db hs [u | trail]
+    Other => False
+
+negAll : [Int] -> [Int]
+negAll [] = []
+negAll [l | ls] = [negLit l | negAll ls]
+
+checkStep : Array [Int] -> Step -> Int
+checkStep db (MkStep cls hints) =
+  if propagate db hints (negAll cls) then 1 else 0
+
+-- (a) the sequential fold a naive port gives
+checkSeq : Array [Int] -> [Step] -> Int -> Int
+checkSeq db [] acc = acc
+checkSeq db [s | ss] acc = checkSeq db ss (plusInt acc (checkStep db s))
+
+lenL : [a] -> Int -> Int
+lenL [] n = n
+lenL [x | xs] n = lenL xs (plusInt n 1)
+
+takeN : Int -> [a] -> [a]
+takeN n [] = []
+takeN n [x | xs] = if leInt n 0 then [] else [x | takeN (subInt n 1) xs]
+
+dropN : Int -> [a] -> [a]
+dropN n [] = []
+dropN n [x | xs] = if leInt n 0 then [x | xs] else dropN (subInt n 1) xs
+
+halfOf : [a] -> Int
+halfOf xs = quotInt (lenL xs 0) 2
+
+-- (b) by halves: the cutoff is the structural case on dropN, and the two
+-- halves, both arguments of plusInt, are independent work
+checkDC : Array [Int] -> [Step] -> Int
+checkDC db xs =
+  case dropN grain xs of
+    [] => checkSeq db xs 0
+    [y | ys] => plusInt (checkDC db (takeN (halfOf xs) xs))
+                        (checkDC db (dropN (halfOf xs) xs))

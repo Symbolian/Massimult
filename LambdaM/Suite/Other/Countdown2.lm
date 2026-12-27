@@ -1,0 +1,25 @@
+-- Example: Countdown: a four-number round on the earlier solver.
+-- Engine: Lambda
+module Suite.Other.Countdown2
+
+import Alg.Other.Countdown2
+import Alg.Other.Countdown2Pretty
+import Data.List
+import Num.BinNat
+
+
+---------------------------
+-- Data (play here)
+-- game   = [1, 2, 3, 10]
+-- target = 3
+
+game : [BinNat]
+game = [1, 2, 3, 10]
+
+target : BinNat
+target = 3
+
+---------------------------
+
+main : [PrettySolution]
+main = attachTarget (map fromExpr (run2 game target)) target

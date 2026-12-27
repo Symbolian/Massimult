@@ -1,0 +1,18 @@
+-- Example: the shortest path in a complete graph on 10 nodes with one edge removed, by enumerating every path.
+-- Engine: Lambda, long
+module Suite.Cross.ShortestPathMesh10
+
+import Alg.ShortestPath
+import Data.List
+import Num.BinNat
+import Num.BinInt
+
+weightOps : WeightOps BinInt
+weightOps = WeightOps 0 Num.BinInt.plus (\a b. if Num.BinInt.leq a b then a else b)
+
+run : BinNat -> Maybe BinInt
+run n = shortestPath Num.BinNat.eq weightOps 0 (Num.BinNat.pred n)
+          (fromAdjMatrixBinNat (completeMeshMatrix 1 n))
+
+main : Maybe BinInt
+main = run 10

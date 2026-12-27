@@ -1,0 +1,33 @@
+-- Example: the queens puzzle over machine integers: plain backtracking, row by row.
+-- Engine: Lambda
+module Queens
+
+import Data.Bool
+import Data.List
+
+-- The queens puzzle: in how many ways can n queens stand on an n x n board
+-- so that no queen attacks another? Plain backtracking, row by row.
+-- Over machine integers; Alg/Queens.lm is the same count over binary naturals.
+
+-- May a queen stand in column c, d rows away from the nearest queen in qs?
+safe : Int -> Int -> [Int] -> Bool
+safe c d Nil = True
+safe c d (Cons q qs) =
+  if eqInt q c then False
+  else if eqInt q (plusInt c d) then False
+  else if eqInt q (subInt c d) then False
+  else safe c (plusInt d 1) qs
+
+-- Ways to finish the board: k rows hold the queens qs, row k is tried from column c on.
+place : Int -> Int -> [Int] -> Int -> Int
+place n k qs c =
+  if eqInt k n then 1
+  else if eqInt c n then 0
+  else plusInt (if safe c 1 qs then place n (plusInt k 1) (Cons c qs) 0 else 0)
+               (place n k qs (plusInt c 1))
+
+queens : Int -> Int
+queens n = place n 0 Nil 0
+
+main : Int
+main = queens 8

@@ -1,0 +1,20 @@
+-- Example: Countdown: a five-number round on the solver of Alg.CountdownNew.
+-- Engine: Lambda
+module Suite.CountdownHarderPar
+
+import Alg.CountdownNew
+import Data.List
+import Num.BinNat
+
+-- A five-number game solved with the CountdownNew search, whose path is a tree
+-- at four levels: per powerset subset, per product/sum half, per split (outer
+-- and inner enumeration), and per partition segment.
+
+game : [BinNat]
+game = [1, 3, 7, 10, 25]
+
+target : BinNat
+target = 100
+
+main : [Expr]
+main = solveList game target

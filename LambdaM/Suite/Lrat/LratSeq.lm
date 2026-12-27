@@ -1,0 +1,10 @@
+-- Example: an LRAT proof checked step by step, one after the other.
+-- Engine: Matrima (arrays)
+module LratSeq
+
+import LratCore
+import LratData
+
+-- steps that passed; equals stepCount when the refutation checks
+main : Int
+main = checkSeq db steps 0

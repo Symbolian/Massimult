@@ -1,0 +1,17 @@
+-- Example: Countdown: a four-number round on the solver of Alg.CountdownNew.
+-- Engine: Lambda
+module Suite.CountdownNew
+
+import Alg.CountdownNew
+import Data.List
+import Num.BinNat
+
+
+game : [BinNat]
+game = [1, 2, 3, 10]
+
+target : BinNat
+target = 3
+
+main : [Expr]
+main = solveList game target

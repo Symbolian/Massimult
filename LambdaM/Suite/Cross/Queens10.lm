@@ -1,0 +1,9 @@
+-- Example: the n-queens count on a 10 x 10 board (724), over binary naturals.
+-- Engine: Lambda, long
+module Suite.Cross.Queens10
+
+import Alg.Queens
+import Num.BinNat
+
+main : BinNat
+main = queens 10

@@ -1,0 +1,16 @@
+-- Example: Countdown: the round 23 42 3 4 5 to 777, which has exactly one solution.
+-- Engine: Lambda
+module Suite.Cross.Countdown777
+
+import Alg.CountdownNew
+import Data.List
+import Num.BinNat
+
+game : [BinNat]
+game = [23, 42, 3, 4, 5]
+
+target : BinNat
+target = 777
+
+main : [Expr]
+main = solveList game target

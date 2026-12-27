@@ -1,0 +1,737 @@
+-- Example: the Countdown solver of Alg.CountdownNew over machine integers.
+-- Module: no main; run by Suite/Cross/CountdownInt765.lm
+module Alg.CountdownInt
+
+import Data.List
+import Alg.Quicksort
+import Prelude
+import Data.Bool
+import Num.Nat
+import Num.BinNat
+import Num.Conversions
+
+-- The Int twin of Alg.CountdownNew: same functions, same structure, same split
+-- sites; only the game numbers become Num.Int.Int. Keep the two in step by hand.
+
+using [ | Int]
+
+-- Invariant: a Sum does not contain Sums, and Products don't contain Products at first level.
+--                    +             -                     *           /
+data Expr = Number Int | Sum [Expr] [Expr] | Product [Expr] [Expr]
+
+-- ── Int arithmetic helpers ───────────────────────────────────────────────────
+-- The Int stand-ins for Num.BinNat's minusmb / exactBinIntDivision / max.
+
+minusmbInt : Int -> Int -> Maybe Int
+minusmbInt x y =
+  if geInt x y
+    then Just (subInt x y)
+    else Nothing
+
+-- Mirrors exactBinIntDivision: a zero divisor and a non-exact quotient are both Nothing.
+exactDivInt : Int -> Int -> Maybe Int
+exactDivInt x y =
+  if eqInt y 0
+    then Nothing
+    else if eqInt (remInt x y) 0
+      then Just (quotInt x y)
+      else Nothing
+
+-- ── A map by halves ──────────────────────────────────────────────────────────
+-- parMapTree maps over a list by halves: the two halves are independent work.
+
+pmtTake : Nat -> [a] -> [a]
+pmtTake Z xs = Nil
+pmtTake (S k) Nil = Nil
+pmtTake (S k) (Cons x xs) = Cons x (pmtTake k xs)
+
+pmtDrop : Nat -> [a] -> [a]
+pmtDrop Z xs = xs
+pmtDrop (S k) Nil = Nil
+pmtDrop (S k) (Cons x xs) = pmtDrop k xs
+
+pmtHalve : Nat -> Nat
+pmtHalve Z = Z
+pmtHalve (S Z) = Z
+pmtHalve (S (S k)) = S (pmtHalve k)
+
+pmtLen : [a] -> Nat
+pmtLen Nil = Z
+pmtLen (Cons x xs) = S (pmtLen xs)
+
+parMapTree : (a -> b) -> [a] -> [b]
+parMapTree f Nil = Nil
+parMapTree f (Cons x Nil) = Cons (f x) Nil
+parMapTree f (Cons x (Cons y ys)) =
+  let xs = Cons x (Cons y ys) in
+  let nl = pmtHalve (pmtLen xs) in
+  let a = parMapTree f (pmtTake nl xs) in
+  let b = parMapTree f (pmtDrop nl xs) in
+  concat a b
+
+-- Splits a list into its equal head elements and a tail
+splitHead : [a] -> (a -> a -> Bool) -> {[a], [a]}
+splitHead Nil eq = { Nil , Nil }
+splitHead [x] eq = { Cons x Nil , Nil }
+splitHead [x, y | ys] eq = case eq x y of
+  True => let {tpll, tpls} = splitHead (Cons y ys) eq in
+          { Cons x tpll , tpls }
+  False => { Cons x Nil , Cons y ys }
+
+splitSameHlp : [{[a], [a]}] -> [{[a], [a]}]
+splitSameHlp Nil = Nil
+splitSameHlp [{l, r}| tpls] =
+  case r of
+    Nil      => [ {l, r} |  tpls]
+    [x | xs] => splitSameHlp [{[ x | l], xs} | [ {l, r} |  tpls]]
+
+-- Generates all tuples of a binary partition of a List of identical elements
+splitSame : [a] -> [{[a], [a]}]
+splitSame xs = splitSameHlp (Cons { Nil , xs } Nil)
+
+outerAddHlp : {[a], [a]} ->
+              {[a], [a]} ->
+              {[a], [a]}
+outerAddHlp {tpl1L, tpl1R} {tpl2L, tpl2R} =
+    { concat tpl1L tpl2L , concat tpl1R tpl2R }
+
+outerAdd : {[a], [a]} ->
+           [{[a], [a]}] ->
+           [{[a], [a]}]
+outerAdd tpl Nil = Nil
+outerAdd tpl1 (Cons tpl2 tpls) = Cons (outerAddHlp tpl1 tpl2) (outerAdd tpl1 tpls)
+
+-- Merges two Lists of Tuple Lists in a certain way:
+outerProduct : [{[a], [a]}] ->
+               [{[a], [a]}] ->
+               [{[a], [a]}]
+outerProduct Nil tpls2 = Nil
+outerProduct (Cons tpl1 tpls1) tpls2 = concat (outerAdd tpl1 tpls2) (outerProduct tpls1 tpls2)
+
+-- Gives all unique *binary* partitions of an ordered List
+split : [a] -> (a -> a -> Bool) -> [{[a], [a]}]
+split Nil eq = [{ Nil , Nil }]
+split xs eq =
+  let headStrip = splitHead xs eq in
+  let heads = splitSame ('1 headStrip) in
+  let ind = split ('2 headStrip) eq in
+  outerProduct heads ind
+
+
+frontLoad : [a] -> [a] -> [[a]]
+frontLoad Nil lst = Cons lst Nil
+frontLoad (Cons x xs) lst =
+  let ind = frontLoad xs lst in
+  concat (map (Cons x) ind) ind
+
+-- Invariants : List must be ordered, eq is order's equality.
+powerset : [a] -> (a -> a -> Bool) -> [[a]]
+powerset Nil eq = Cons Nil Nil
+powerset xs eq = let {left, right} = splitHead xs eq in
+  let ind = powerset right eq in
+  concats (map (frontLoad left) ind)
+
+mysort : [Int] -> [Int]
+mysort xs = quicksort leInt xs
+
+seedSequence : [a] -> [[a]]
+seedSequence Nil = Nil
+seedSequence (Cons x xs) = [[x] | seedSequence xs]
+
+sequenceListHlp : [a] -> [[a]] -> [[a]]
+sequenceListHlp xs Nil = seedSequence xs
+sequenceListHlp xs xss =
+  let xss' = map (\x . map (\u . Cons x u) xss) xs in
+  concats xss'
+
+sequenceList : [[a]] -> [[a]]
+sequenceList Nil = Nil
+sequenceList (Cons xs xss) = sequenceListHlp xs (sequenceList xss)
+
+-- The counter stays a unary Nat: it counts list lengths, not game numbers.
+partitionsSameHlp : [a] -> Nat -> [[[a]]]
+partitionsSameHlp Nil n = Cons Nil Nil
+partitionsSameHlp xs Z = Nil
+partitionsSameHlp xs (S x) =
+  if lt x (binNatToNat (length xs))
+    then
+      let tl' = drop (S x) xs in
+      let hd' = take (S x) xs in
+      let prts = map (\u . Cons hd' u) (partitionsSameHlp tl' (S x)) in
+      concat prts (partitionsSameHlp xs x)
+    else partitionsSameHlp xs x
+
+partitionsSame : [a] -> [[[a]]]
+partitionsSame xs = partitionsSameHlp xs (binNatToNat (length xs))
+
+addPartition : [[a]] -> [[a]] -> [[[a]]]
+addPartition part1 Nil = Cons part1 Nil
+addPartition Nil part2 = Cons part2 Nil
+addPartition (Cons seg1 segs1) (Cons seg2 segs2) =
+  let seg12 = concat seg1 seg2 in
+  let seg12used = map (\u . Cons seg12 u) (addPartition segs1 segs2) in
+  let seg12notused = map (\u . Cons seg2 u) (addPartition (Cons seg1 segs1) segs2) in
+  concat seg12used seg12notused
+
+addSamesToPartition : [[[a]]] -> [[a]] -> [[[a]]]
+addSamesToPartition Nil target = Nil
+addSamesToPartition (Cons prt prts) target =
+  concat (addPartition prt target) (addSamesToPartition prts target)
+
+addSamesToPartitions : [[[a]]] -> [[[a]]] -> [[[a]]]
+addSamesToPartitions sames Nil = sames
+addSamesToPartitions sames (Cons prt prts) = concats
+  (map (\u . addSamesToPartition sames u) (Cons prt prts))
+
+partitions : [a] -> (a -> a -> Bool) -> [[[a]]]
+partitions Nil eq = Nil
+partitions xs eq =
+  let {fst, snd} = splitHead xs eq in
+  let sames = partitionsSame fst in
+  let ind = partitions snd eq in
+  addSamesToPartitions sames ind
+
+
+
+-- The one-block partition is dropped, because a block holding the whole group
+-- re-enters the same group and the search would not descend. A LONE operand is
+-- the exception: its only partition is the operand itself and nothing recurses.
+binNatPartitions : [Int] -> [[[Int]]]
+binNatPartitions xs = case partitions xs eqInt of
+  [] => []
+  [only] => [only]
+  [_ | rest] => rest
+
+exprOf : {Expr, Int} -> Expr
+exprOf u = '1 u
+
+valueOf : {Expr, Int} -> Int
+valueOf u = '2 u
+
+sumExprVals : [{Expr, Int}] -> Int
+sumExprVals Nil = 0
+sumExprVals (Cons {expr, value} xs) = plusInt value (sumExprVals xs)
+
+productExprVals : [{Expr, Int}] -> Int
+productExprVals Nil = 1
+productExprVals (Cons {expr, value} xs) = mulInt value (productExprVals xs)
+
+combineSumLists : [{Expr, Int}] ->
+                  [{Expr, Int}] ->
+                  [{Expr, Int}]
+combineSumLists positives negatives =
+  case minusmbInt (sumExprVals positives) (sumExprVals negatives) of
+    Nothing => Nil
+    Just n => Cons { Sum (map exprOf positives) (map exprOf negatives) , n } Nil
+
+combineProductLists : [{Expr, Int}] ->
+                      [{Expr, Int}] ->
+                      [{Expr, Int}]
+combineProductLists numerators denominators =
+  case exactDivInt (productExprVals numerators) (productExprVals denominators) of
+    Nothing => Nil
+    Just n => Cons { Product (map exprOf numerators) (map exprOf denominators) , n } Nil
+
+combineSequenced : ([{Expr, Int}] ->
+                   [{Expr, Int}] ->
+                   [{Expr, Int}]) ->
+                  [[{Expr, Int}]] ->
+                  [[{Expr, Int}]] ->
+                  [{Expr, Int}]
+combineSequenced _ Nil _ = Nil
+combineSequenced f (Cons lhs lhss) rhss =
+  let current = concats (map (\rhs . f lhs rhs) rhss) in
+  concat current (combineSequenced f lhss rhss)
+
+mutual
+  generateSums : {[Int], [Int]} -> [{Expr, Int}]
+  generateSums tpl = let lhs = '1 tpl in let rhs = '2 tpl in
+    case lhs of
+      Nil => Nil
+      Cons x xs => case xs of
+        Nil => case rhs of
+          Nil => [{ Number x , x }]
+          Cons y ys =>
+            let rhsparts = binNatPartitions (Cons y ys) in
+            let rhsExprs = map (\prt . partitionToListListProductVals prt) rhsparts in
+            let seqExprsRHS = concats (map sequenceList rhsExprs) in
+            concats (map (\u . combineSumLists (Cons { Number x , x } Nil) u) seqExprsRHS)
+        _ =>
+          let lhsparts = binNatPartitions (Cons x xs) in
+          let lhsExprs = map (\prt . partitionToListListProductVals prt) lhsparts in
+          let seqExprsLHS = concats (map sequenceList lhsExprs) in
+          case rhs of
+            Nil => concats (map (\u . combineSumLists u Nil) seqExprsLHS)
+            Cons y ys =>
+              let rhsparts = binNatPartitions (Cons y ys) in
+              let rhsExprs = map (\prt . partitionToListListProductVals prt) rhsparts in
+              let seqExprsRHS = concats (map sequenceList rhsExprs) in
+              combineSequenced combineSumLists seqExprsLHS seqExprsRHS
+
+  generateProducts : {[Int], [Int]} -> [{Expr, Int}]
+  generateProducts {lhs, rhs} =
+    case lhs of
+      Nil => Nil
+      Cons x xs => case xs of
+        Nil => case rhs of
+          Nil => Cons { Number x , x } Nil
+          Cons y ys =>
+            let rhsparts = binNatPartitions (Cons y ys) in
+            let rhsExprs = map (\prt . partitionToListListSumVals prt) rhsparts in
+            let seqExprsRHS = concats (map sequenceList rhsExprs) in
+            concats (map (\u . combineProductLists (Cons { Number x , x } Nil) u) seqExprsRHS)
+        _ =>
+          let lhsparts = binNatPartitions (Cons x xs) in
+          let lhsExprs = map (\prt . partitionToListListSumVals prt) lhsparts in
+          let seqExprsLHS = concats (map sequenceList lhsExprs) in
+          case rhs of
+            Nil => concats (map (\u . combineProductLists u Nil) seqExprsLHS)
+            Cons y ys =>
+              let rhsparts = binNatPartitions (Cons y ys) in
+              let rhsExprs = map (\prt . partitionToListListSumVals prt) rhsparts in
+              let seqExprsRHS = concats (map sequenceList rhsExprs) in
+              combineSequenced combineProductLists seqExprsLHS seqExprsRHS
+
+  -- The inner splits are computed in place: most of them wrap trivial bodies
+  -- (an empty left side, a singleton split).
+  generateSumsTop : [{[Int], [Int]}] ->
+                    [{Expr, Int}]
+  generateSumsTop lst2' = concats (map (\tpl . generateSums tpl) lst2')
+
+  generateProductsTop : [{[Int], [Int]}] ->
+                        [{Expr, Int}]
+  generateProductsTop lst2' = concats (map (\tpl . generateProducts tpl) lst2')
+
+  segmentToListSumVals : [Int] -> [{Expr, Int}]
+  segmentToListSumVals xs =
+    let splits = split xs eqInt in
+    generateSumsTop splits
+
+  segmentToListProductVals : [Int] -> [{Expr, Int}]
+  segmentToListProductVals xs =
+    let splits = split xs eqInt in
+    generateProductsTop splits
+
+  -- The partition segments are independent enumerations.
+  partitionToListListSumVals : [[Int]] -> [[{Expr, Int}]]
+  partitionToListListSumVals prt = parMapTree segmentToListSumVals prt
+
+  partitionToListListProductVals : [[Int]] -> [[{Expr, Int}]]
+  partitionToListListProductVals prt = parMapTree segmentToListProductVals prt
+
+generateProductsNoNumbers : {[Int], [Int]} -> [{Expr, Int}]
+generateProductsNoNumbers tpl = let lhs = '1 tpl in let rhs = '2 tpl in
+  case lhs of
+    Nil => Nil
+    Cons x xs => case xs of
+      Nil => case rhs of
+        Nil => Nil
+        _ => generateProducts tpl
+      _ => generateProducts tpl
+
+generateProductsTopNoNumbers : [{[Int], [Int]}] ->
+                               [{Expr, Int}]
+generateProductsTopNoNumbers lst2' = concats (map generateProductsNoNumbers lst2')
+
+segmentToListProductValsNoNumbers : [Int] -> [{Expr, Int}]
+segmentToListProductValsNoNumbers xs =
+  let splits = split xs eqInt in
+  generateProductsTopNoNumbers splits
+
+allChoices : [[a]] -> [[a]]
+allChoices Nil = Cons Nil Nil
+allChoices (Cons xs xss) =
+  concats (map (\u . map (\rest . Cons u rest) (allChoices xss)) xs)
+
+-- Reference implementation, unused since the maxima/bounded rewrites (the
+-- boundedSummedChoices and maxProductPartitionTotal comments cite this chain
+-- -- prependSummedChoice, allSummedChoices, productPartitionChoices -- as
+-- their semantic baseline).
+prependSummedChoice : {Expr, Int} ->
+                      [{[{Expr, Int}], Int}] ->
+                      [{[{Expr, Int}], Int}]
+prependSummedChoice choice Nil = Nil
+prependSummedChoice choice (Cons rest rests) =
+  let total = plusInt (valueOf choice) ('2 rest) in
+  Cons { Cons choice ('1 rest) , total } (prependSummedChoice choice rests)
+
+allSummedChoices : [[{Expr, Int}]] ->
+                   [{[{Expr, Int}], Int}]
+allSummedChoices Nil = Cons { Nil , 0 } Nil
+allSummedChoices (Cons xs xss) =
+  let rests = allSummedChoices xss in
+  concats (map (\u . prependSummedChoice u rests) xs)
+
+prependMultipliedChoice : {Expr, Int} ->
+                          [{[{Expr, Int}], Int}] ->
+                          [{[{Expr, Int}], Int}]
+prependMultipliedChoice choice Nil = Nil
+prependMultipliedChoice choice (Cons rest rests) =
+  let total = mulInt (valueOf choice) ('2 rest) in
+  Cons { Cons choice ('1 rest) , total } (prependMultipliedChoice choice rests)
+
+allMultipliedChoices : [[{Expr, Int}]] ->
+                       [{[{Expr, Int}], Int}]
+allMultipliedChoices Nil = Cons { Nil , 1 } Nil
+allMultipliedChoices (Cons xs xss) =
+  let rests = allMultipliedChoices xss in
+  concats (map (\u . prependMultipliedChoice u rests) xs)
+
+prependSummedChoiceBounded : {Expr, Int} ->
+                             Int ->
+                             [{[{Expr, Int}], Int}] ->
+                             [{[{Expr, Int}], Int}]
+prependSummedChoiceBounded choice bound Nil = Nil
+prependSummedChoiceBounded choice bound (Cons rest rests) =
+  let total = plusInt (valueOf choice) ('2 rest) in
+  if leInt total bound
+    then Cons { Cons choice ('1 rest) , total } (prependSummedChoiceBounded choice bound rests)
+    else prependSummedChoiceBounded choice bound rests
+
+-- Bound-fused variant of (filter (\c . leInt ('2 c) bound) (allSummedChoices xss)):
+-- every level keeps the shared rests construction of allSummedChoices but
+-- prunes entries whose SUFFIX total already exceeds the bound. Values are
+-- non-negative, so every suffix total of a surviving combination is itself
+-- <= bound -- the pruning drops no survivors, and survivors come out in the
+-- same order as the filter formulation. Intermediate levels only shrink, so
+-- allocation never exceeds the generate-then-filter version.
+boundedSummedChoices : [[{Expr, Int}]] ->
+                       Int ->
+                       [{[{Expr, Int}], Int}]
+boundedSummedChoices Nil bound = Cons { Nil , 0 } Nil
+boundedSummedChoices (Cons xs xss) bound =
+  let rests = boundedSummedChoices xss bound in
+  concats (map (\u . prependSummedChoiceBounded u bound rests) xs)
+
+prependMultipliedChoiceBounded : {Expr, Int} ->
+                                 Int ->
+                                 [{[{Expr, Int}], Int}] ->
+                                 [{[{Expr, Int}], Int}]
+prependMultipliedChoiceBounded choice bound Nil = Nil
+prependMultipliedChoiceBounded choice bound (Cons rest rests) =
+  let total = mulInt (valueOf choice) ('2 rest) in
+  if leInt total bound
+    then Cons { Cons choice ('1 rest) , total } (prependMultipliedChoiceBounded choice bound rests)
+    else prependMultipliedChoiceBounded choice bound rests
+
+-- Bound-fused variant of (filter (\c . leInt ('2 c) bound) (allMultipliedChoices xss)),
+-- additionally dropping zero-valued choices: a zero makes the whole product 0,
+-- and every consumer of the bounded enumeration discards total-0 combinations
+-- (exact division by 0 fails; the product search skips rhs value 0). With all
+-- values >= 1 the totals only grow upward, so suffix-total pruning against the
+-- bound is lossless, and the shared rests construction is preserved.
+-- Precondition: the equivalence assumes nonempty xss (the Nil base mirrors
+-- allMultipliedChoices and is deliberately not bound-checked); every call
+-- site passes partitions of nonempty lists.
+boundedMultipliedChoices : [[{Expr, Int}]] ->
+                           Int ->
+                           [{[{Expr, Int}], Int}]
+boundedMultipliedChoices Nil bound = Cons { Nil , 1 } Nil
+boundedMultipliedChoices (Cons xs xss) bound =
+  let rests = boundedMultipliedChoices xss bound in
+  concats (map (\u . if eqInt (valueOf u) 0
+    then Nil
+    else prependMultipliedChoiceBounded u bound rests) xs)
+
+mutual
+  chooseSummedChoicesWith : {Expr, Int} ->
+                           [[{Expr, Int}]] ->
+                           Int ->
+                           [[{Expr, Int}]]
+  chooseSummedChoicesWith choice xss target =
+    case minusmbInt target (valueOf choice) of
+      Nothing => Nil
+      Just restTarget => map (\rest . Cons choice rest) (chooseSummedChoicesFor xss restTarget)
+
+  chooseSummedChoicesFor : [[{Expr, Int}]] ->
+                          Int ->
+                          [[{Expr, Int}]]
+  chooseSummedChoicesFor Nil target =
+    if eqInt target 0
+      then Cons Nil Nil
+      else Nil
+  chooseSummedChoicesFor (Cons xs xss) target =
+    concats (map (\u . chooseSummedChoicesWith u xss target) xs)
+
+prependChoice : a -> [[a]] -> [[a]]
+prependChoice choice choices = map (\rest . Cons choice rest) choices
+
+mutual
+  chooseMultipliedChoicesWithZero : {Expr, Int} ->
+                                   [[{Expr, Int}]] ->
+                                   [[{Expr, Int}]]
+  chooseMultipliedChoicesWithZero choice xss =
+    if eqInt (valueOf choice) 0
+      then prependChoice choice (allChoices xss)
+      else prependChoice choice (chooseMultipliedChoicesFor xss 0)
+
+  chooseMultipliedChoicesWith : {Expr, Int} ->
+                               [[{Expr, Int}]] ->
+                               Int ->
+                               [[{Expr, Int}]]
+  chooseMultipliedChoicesWith choice xss target =
+    if eqInt target 0
+      then chooseMultipliedChoicesWithZero choice xss
+      else
+        case exactDivInt target (valueOf choice) of
+          Nothing => Nil
+          Just restTarget => prependChoice choice (chooseMultipliedChoicesFor xss restTarget)
+
+  chooseMultipliedChoicesFor : [[{Expr, Int}]] ->
+                              Int ->
+                              [[{Expr, Int}]]
+  chooseMultipliedChoicesFor Nil target =
+    if eqInt target 1
+      then Cons Nil Nil
+      else Nil
+  chooseMultipliedChoicesFor (Cons xs xss) target =
+    concats (map (\u . chooseMultipliedChoicesWith u xss target) xs)
+
+-- Reference implementation, unused (see the note on prependSummedChoice).
+productPartitionChoices : [[Int]] ->
+                          [{[{Expr, Int}], Int}]
+productPartitionChoices prt = allSummedChoices (map segmentToListProductVals prt)
+
+productPartitionChoicesFor : [[Int]] ->
+                             Int ->
+                             [[{Expr, Int}]]
+productPartitionChoicesFor prt target = chooseSummedChoicesFor (map segmentToListProductVals prt) target
+
+sumPartitionChoices : [[Int]] ->
+                      [{[{Expr, Int}], Int}]
+sumPartitionChoices prt = allMultipliedChoices (map segmentToListSumVals prt)
+
+sumPartitionChoicesFor : [[Int]] ->
+                         Int ->
+                         [[{Expr, Int}]]
+sumPartitionChoicesFor prt target = chooseMultipliedChoicesFor (map segmentToListSumVals prt) target
+
+maxInt : Int -> Int -> Int
+maxInt x y =
+  if leInt x y
+    then y
+    else x
+
+maxIntList : [Int] -> Int
+maxIntList Nil = 0
+maxIntList (Cons x xs) = maxInt x (maxIntList xs)
+
+maxExprValue : [{Expr, Int}] -> Int
+maxExprValue Nil = 0
+maxExprValue (Cons {expr, value} xs) = maxInt value (maxExprValue xs)
+
+-- Maximum total of productPartitionChoices prt, WITHOUT enumerating the
+-- cross product: the totals are sums of independently chosen non-negative
+-- per-segment values, so the maximum is the sum of the per-segment maxima.
+-- If a segment enumerates to Nil this overestimates (the true choice set is
+-- empty), which is safe: the result only bounds pruning, and a larger bound
+-- prunes less.
+maxProductPartitionTotal : [[Int]] -> Int
+maxProductPartitionTotal Nil = 0
+maxProductPartitionTotal (Cons seg segs) =
+  plusInt (maxExprValue (segmentToListProductVals seg)) (maxProductPartitionTotal segs)
+
+-- Same for sumPartitionChoices: totals are products of non-negative values,
+-- so the maximum is the product of the per-segment maxima (base 1, matching
+-- allMultipliedChoices Nil). A segment enumerating to Nil contributes the
+-- factor 0 and collapses the whole product to 0 = the true empty-set value,
+-- so unlike the summed variant this one stays exact even then.
+maxSumPartitionTotal : [[Int]] -> Int
+maxSumPartitionTotal Nil = 1
+maxSumPartitionTotal (Cons seg segs) =
+  mulInt (maxExprValue (segmentToListSumVals seg)) (maxSumPartitionTotal segs)
+
+maxProductChoicesFrom : [[[Int]]] -> Int
+maxProductChoicesFrom prts =
+  maxIntList (parMapTree maxProductPartitionTotal prts)
+
+maxSumChoicesFrom : [[[Int]]] -> Int
+maxSumChoicesFrom prts =
+  maxIntList (parMapTree maxSumPartitionTotal prts)
+
+boundedProductPartitionChoices : [[Int]] ->
+                                 Int ->
+                                 [{[{Expr, Int}], Int}]
+boundedProductPartitionChoices prt bound =
+  boundedSummedChoices (map segmentToListProductVals prt) bound
+
+boundedSumPartitionChoices : [[Int]] ->
+                             Int ->
+                             [{[{Expr, Int}], Int}]
+boundedSumPartitionChoices prt bound =
+  boundedMultipliedChoices (map segmentToListSumVals prt) bound
+
+boundedProductChoicesFrom : [[[Int]]] ->
+                            Int ->
+                            Int ->
+                            [{[{Expr, Int}], Int}]
+boundedProductChoicesFrom prts lhsMax target =
+  case minusmbInt lhsMax target of
+    Nothing => Nil
+    Just rhsBound => concats (parMapTree (\prt . boundedProductPartitionChoices prt rhsBound) prts)
+
+boundedSumChoicesFrom : [[[Int]]] ->
+                        Int ->
+                        Int ->
+                        [{[{Expr, Int}], Int}]
+boundedSumChoicesFrom prts lhsMax target =
+  if eqInt target 0
+    then concats (parMapTree sumPartitionChoices prts)
+    else
+      let rhsBound = quotInt lhsMax target in
+      concats (parMapTree (\prt . boundedSumPartitionChoices prt rhsBound) prts)
+
+buildSumExpr : [{Expr, Int}] ->
+               [{Expr, Int}] ->
+               Expr
+buildSumExpr positives negatives = Sum (map exprOf positives) (map exprOf negatives)
+
+buildProductExpr : [{Expr, Int}] ->
+                   [{Expr, Int}] ->
+                   Expr
+buildProductExpr numerators denominators = Product (map exprOf numerators) (map exprOf denominators)
+
+generateSumsFor : {[Int], [Int]} -> Int -> [Expr]
+generateSumsFor tpl target = let lhs = '1 tpl in let rhs = '2 tpl in
+  case lhs of
+    Nil => Nil
+    Cons x xs => case xs of
+      Nil => case rhs of
+        Nil =>
+          if eqInt x target
+            then Cons (Number x) Nil
+            else Nil
+        Cons y ys =>
+          case minusmbInt x target of
+            Nothing => Nil
+            Just rhsTarget =>
+              let rhsparts = binNatPartitions (Cons y ys) in
+              let rhsChoices = concats (parMapTree (\prt . productPartitionChoicesFor prt rhsTarget) rhsparts) in
+              map (\u . buildSumExpr (Cons { Number x , x } Nil) u) rhsChoices
+      _ =>
+        let lhsparts = binNatPartitions (Cons x xs) in
+        case rhs of
+          Nil =>
+            let lhsChoices = concats (parMapTree (\prt . productPartitionChoicesFor prt target) lhsparts) in
+            map (\u . buildSumExpr u Nil) lhsChoices
+          Cons y ys =>
+            -- A singleton rhs has no non-trivial partitions: the search is
+            -- empty regardless, so skip the whole lhsMax enumeration.
+            case binNatPartitions (Cons y ys) of
+              Nil => Nil
+              Cons prt prts =>
+                let rhsparts = Cons prt prts in
+                let lhsMax = maxProductChoicesFrom lhsparts in
+                let rhsChoices = boundedProductChoicesFrom rhsparts lhsMax target in
+                concats (map (\rhsChoice .
+                  let lhsTarget = plusInt target ('2 rhsChoice) in
+                  let lhsChoices = concats (parMapTree (\prt . productPartitionChoicesFor prt lhsTarget) lhsparts) in
+                  map (\lhsChoice . buildSumExpr lhsChoice ('1 rhsChoice)) lhsChoices) rhsChoices)
+
+generateProductsFor : {[Int], [Int]} -> Int -> [Expr]
+generateProductsFor tpl target = let lhs = '1 tpl in let rhs = '2 tpl in
+  case lhs of
+    Nil => Nil
+    Cons x xs => case xs of
+      Nil => case rhs of
+        Nil =>
+          if eqInt x target
+            then Cons (Number x) Nil
+            else Nil
+        Cons y ys =>
+          let rhsparts = binNatPartitions (Cons y ys) in
+          -- Only totals t with 1 <= t <= x can divide x exactly, so the
+          -- bound-fused enumeration drops nothing the consumer would keep
+          -- (t = 0 survivors are still rejected by exactDivInt).
+          let rhsChoices = concats (parMapTree (\prt . boundedSumPartitionChoices prt x) rhsparts) in
+          concats (map (\rhsChoice .
+            case exactDivInt x ('2 rhsChoice) of
+              Nothing => Nil
+              Just quotient =>
+                if eqInt quotient target
+                  then Cons (buildProductExpr (Cons { Number x , x } Nil) ('1 rhsChoice)) Nil
+                  else Nil) rhsChoices)
+      _ =>
+        let lhsparts = binNatPartitions (Cons x xs) in
+        case rhs of
+          Nil =>
+            let lhsChoices = concats (parMapTree (\prt . sumPartitionChoicesFor prt target) lhsparts) in
+            map (\u . buildProductExpr u Nil) lhsChoices
+          Cons y ys =>
+            case binNatPartitions (Cons y ys) of
+              Nil => Nil
+              Cons prt prts =>
+                let rhsparts = Cons prt prts in
+                let lhsMax = maxSumChoicesFrom lhsparts in
+                let rhsChoices = boundedSumChoicesFrom rhsparts lhsMax target in
+                concats (map (\rhsChoice .
+                  if eqInt ('2 rhsChoice) 0
+                    then Nil
+                    else
+                      let lhsTarget = mulInt target ('2 rhsChoice) in
+                      let lhsChoices = concats (parMapTree (\prt . sumPartitionChoicesFor prt lhsTarget) lhsparts) in
+                      map (\lhsChoice . buildProductExpr lhsChoice ('1 rhsChoice)) lhsChoices) rhsChoices)
+
+-- Per split: each split's target-directed search is independent of the
+-- recursion over the remaining splits. All results are concatenated, and
+-- all of them are needed.
+generateSumsTopFor : [{[Int], [Int]}] -> Int -> [Expr]
+generateSumsTopFor tpls target =
+  concats (parMapTree (\tpl . generateSumsFor tpl target) tpls)
+
+generateProductsTopFor : [{[Int], [Int]}] -> Int -> [Expr]
+generateProductsTopFor tpls target =
+  concats (parMapTree (\tpl . generateProductsFor tpl target) tpls)
+
+generateProductsForNoNumbers : {[Int], [Int]} -> Int -> [Expr]
+generateProductsForNoNumbers tpl target = let lhs = '1 tpl in let rhs = '2 tpl in
+  case lhs of
+    Nil => Nil
+    Cons x xs => case xs of
+      Nil => case rhs of
+        Nil => Nil
+        _ => generateProductsFor tpl target
+      _ => generateProductsFor tpl target
+
+generateProductsTopForNoNumbers : [{[Int], [Int]}] ->
+                                  Int ->
+                                  [Expr]
+generateProductsTopForNoNumbers tpls target =
+  concats (parMapTree (\tpl . generateProductsForNoNumbers tpl target) tpls)
+
+segmentToListSumFor : [Int] -> Int -> [Expr]
+segmentToListSumFor xs target =
+  let splits = split xs eqInt in
+  generateSumsTopFor splits target
+
+segmentToListProductForNoNumbers : [Int] -> Int -> [Expr]
+segmentToListProductForNoNumbers xs target =
+  let splits = split xs eqInt in
+  generateProductsTopForNoNumbers splits target
+
+-- The products half and the sums half are independent work (both are always needed).
+generateExprFor : [Int] -> Int -> [Expr]
+generateExprFor xs target =
+  let prods = segmentToListProductForNoNumbers xs target in
+  let sums = segmentToListSumFor xs target in
+  concat prods sums
+
+-- Each powerset subset's search is independent of the others.
+listAllExprFor : [Int] -> Int -> [Expr]
+listAllExprFor xs target =
+  concats (parMapTree (\subset . generateExprFor subset target)
+    (reverse (powerset (mysort xs) eqInt)))
+
+generateExprVals : [Int] -> [{Expr, Int}]
+generateExprVals xs = concat (segmentToListProductValsNoNumbers xs) (segmentToListSumVals xs)
+
+listAllExprVals : [Int] -> [{Expr, Int}]
+listAllExprVals xs =
+  concats (map generateExprVals (reverse (powerset (mysort xs) eqInt)))
+
+solveList : [Int] -> Int -> [Expr]
+solveList operands expected =
+  listAllExprFor operands expected
+
+run : {[Int], Int} -> [Expr]
+run input = solveList ('1 input) ('2 input)

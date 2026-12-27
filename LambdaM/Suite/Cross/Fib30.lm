@@ -1,0 +1,9 @@
+-- Example: the 30th Fibonacci number by the naive recursion, over binary naturals.
+-- Engine: Lambda, long
+module Suite.Cross.Fib30
+
+import Alg.FibPar
+import Num.BinNat
+
+main : BinNat
+main = sfib 30

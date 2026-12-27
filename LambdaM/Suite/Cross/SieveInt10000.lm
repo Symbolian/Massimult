@@ -1,0 +1,8 @@
+-- Example: the primes up to 10000 by the list sieve, over machine integers.
+-- Engine: Lambda, long
+module Suite.Cross.SieveInt10000
+
+import Alg.Sieve
+
+main : [Int]
+main = testSieveInt 10000

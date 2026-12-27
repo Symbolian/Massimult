@@ -1,0 +1,10 @@
+-- Example: an LRAT proof checked step by step, the steps taken by halves.
+-- Engine: Matrima (arrays)
+module LratDC
+
+import LratCore
+import LratData
+
+-- steps that passed; equals stepCount when the refutation checks
+main : Int
+main = checkDC db steps

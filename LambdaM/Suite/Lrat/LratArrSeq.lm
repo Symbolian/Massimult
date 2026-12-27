@@ -1,0 +1,10 @@
+-- Example: the same check over the packed clauses, the steps one after the other.
+-- Engine: Matrima (arrays)
+module LratArrSeq
+
+import LratArrCore
+import LratArrData
+
+-- steps that passed; equals nSteps when the refutation checks
+main : Int
+main = checkSeqR 0 nSteps 0

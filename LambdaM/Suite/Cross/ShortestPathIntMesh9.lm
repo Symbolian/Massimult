@@ -1,0 +1,8 @@
+-- Example: the shortest path in a complete graph on 9 nodes with one edge removed, over machine integers.
+-- Engine: Lambda, long
+module Suite.Cross.ShortestPathIntMesh9
+
+import Alg.ShortestPathInt
+
+main : Maybe Int
+main = shortestPathMeshInt 9

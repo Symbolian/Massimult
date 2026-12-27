@@ -1,0 +1,382 @@
+-- Example: Countdown at the terminal: reads riddles, solves them with the complete solver and lists the solutions, simplest first.
+-- Engine: Lambda
+module Suite.CountdownIO
+
+import Alg.CountdownFull
+import Control.PrimIO
+import Data.Bool
+import Data.List
+import Data.Maybe
+import Data.SortedMap
+import Data.String
+import Num.BinNat
+import Num.Conversions
+
+-- Countdown riddles at the terminal, solved by Alg.CountdownFull. From the repository root:
+--   build/exec/LambdaMachine -l . -t LambdaM/Suite/CountdownIO.lm
+
+intLength : [a] -> Int
+intLength xs = binNatToInt (Data.List.length xs)
+
+-- Some element satisfies ok (Data.Bool's and/or are strict: nest ifs).
+anyOf : (a -> Bool) -> [a] -> Bool
+anyOf ok [] = False
+anyOf ok [x | xs] = if ok x then True else anyOf ok xs
+
+-- ── Rendering ────────────────────────────────────────────────────────────────
+
+-- Where a term sits decides its parentheses.
+data Place = Top | Addend | Subtrahend | Factor | Divisor
+
+-- A sum needs parentheses after − and under × or ÷; a product only as a divisor.
+sumNeedsParens : Place -> Bool
+sumNeedsParens Subtrahend = True
+sumNeedsParens Factor = True
+sumNeedsParens Divisor = True
+sumNeedsParens _ = False
+
+productNeedsParens : Place -> Bool
+productNeedsParens Divisor = True
+productNeedsParens _ = False
+
+parensIf : Bool -> String -> String
+parensIf True s = Data.String.concat ["(", s, ")"]
+parensIf False s = s
+
+-- The operands joined by op; an empty side reads as its unit.
+joinOps : String -> String -> [String] -> String
+joinOps unit op [] = unit
+joinOps unit op ts = intercalate op ts
+
+-- Sum ps ns is sum ps − sum ns, Product ps ds is product ps ÷ product ds:
+-- "(50 + 1) × (25 − 7 − 3)", Unicode × − ÷ with spaces.
+render : Place -> Expr -> String
+render p (Number n) = intToStr (binNatToInt n)
+render p (Sum ps ns) = parensIf (sumNeedsParens p)
+  (strAppend (joinOps "0" " + " (Data.List.map (render Addend) ps))
+             (Data.String.concat (Data.List.map (\t . strAppend " − " (render Subtrahend t)) ns)))
+render p (Product ps ds) = parensIf (productNeedsParens p)
+  (strAppend (joinOps "1" " × " (Data.List.map (render Factor) ps))
+             (Data.String.concat (Data.List.map (\t . strAppend " ÷ " (render Divisor t)) ds)))
+
+-- ── Ordering the solutions ───────────────────────────────────────────────────
+
+-- How many of the riddle's numbers a solution uses.
+mutual
+  numbersUsed : Expr -> Int
+  numbersUsed (Number n) = 1
+  numbersUsed (Sum ps ns) = plusInt (numbersUsedIn ps) (numbersUsedIn ns)
+  numbersUsed (Product ps ds) = plusInt (numbersUsedIn ps) (numbersUsedIn ds)
+  numbersUsedIn : [Expr] -> Int
+  numbersUsedIn [] = 0
+  numbersUsedIn [e | es] = plusInt (numbersUsed e) (numbersUsedIn es)
+
+isOne : Expr -> Bool
+isOne (Number n) = eqInt (binNatToInt n) 1
+isOne _ = False
+
+-- Padded with a factor or divisor 1, like "7 × 1 + 3".
+padded : Expr -> Bool
+padded (Number n) = False
+padded (Sum ps ns) = anyOf padded (Data.List.concat ps ns)
+padded (Product ps ds) =
+  let fs = Data.List.concat ps ds in
+  if anyOf isOne fs then True else anyOf padded fs
+
+-- Stable sort by numbers used, k up to most.
+fewestFirst : Int -> Int -> [Expr] -> [Expr]
+fewestFirst k most sols =
+  if gtInt k most then []
+  else Data.List.concat (Data.List.filter (\e . eqInt (numbersUsed e) k) sols)
+                        (fewestFirst (plusInt k 1) most sols)
+
+-- The simplest lead: fewest numbers first, the ones padded with × 1 or ÷ 1 after all others.
+simplestFirst : Int -> [Expr] -> [Expr]
+simplestFirst most sols =
+  Data.List.concat (fewestFirst 1 most (Data.List.filter (\e . not (padded e)) sols))
+                   (fewestFirst 1 most (Data.List.filter padded sols))
+
+-- Each string once, first occurrence kept: a repeated input number
+-- makes the solver list a solution once per copy.
+distinct : SortedMap String Unit -> [String] -> [String]
+distinct seen [] = []
+distinct seen [s | ss] =
+  if Data.SortedMap.contains s seen then distinct seen ss
+  else [s | distinct (Data.SortedMap.insert s {} seen) ss]
+
+-- ── Reading a riddle ─────────────────────────────────────────────────────────
+
+-- More than six numbers make the search long.
+maxNumbers : Int
+maxNumbers = 6
+
+-- Blank, tab, and the CR of a pasted Windows line.
+isBlank : Int -> Bool
+isBlank c = if eqInt c 32 then True else if eqInt c 9 then True else eqInt c 13
+
+-- A control character other than tab and CR: an arrow key sends ESC [ A.
+isControl : Int -> Bool
+isControl c =
+  if eqInt c 9 then False
+  else if eqInt c 13 then False
+  else if ltInt c 32 then True
+  else if geInt c 127 then leInt c 159
+  else False
+
+isDigit : Int -> Bool
+isDigit c = if geInt c 48 then leInt c 57 else False
+
+-- Every codepoint of s from index i on satisfies ok.
+allFrom : (Int -> Bool) -> Int -> String -> Bool
+allFrom ok i s =
+  if geInt i (strLength s) then True
+  else if ok (codePointAt i s) then allFrom ok (plusInt i 1) s
+  else False
+
+dropBlanks : String -> String
+dropBlanks s =
+  if eqInt (strLength s) 0 then s
+  else if isBlank (codePointAt 0 s) then dropBlanks (strDrop 1 s)
+  else s
+
+dropBlanksEnd : String -> String
+dropBlanksEnd s =
+  let n = strLength s in
+  if eqInt n 0 then s
+  else if isBlank (codePointAt (subInt n 1) s) then dropBlanksEnd (strTake (subInt n 1) s)
+  else s
+
+trim : String -> String
+trim s = dropBlanksEnd (dropBlanks s)
+
+-- A digit word without its leading zeros ("0" stays "0").
+dropZeros : String -> String
+dropZeros w =
+  if leInt (strLength w) 1 then w
+  else if eqInt (codePointAt 0 w) 48 then dropZeros (strDrop 1 w)
+  else w
+
+-- Length of the separator that starts s ("->", "=", ":" or "→"), 0 if none does.
+sepLength : String -> Int
+sepLength s =
+  if isPrefixOf "->" s then 2
+  else if isPrefixOf "=" s then 1
+  else if isPrefixOf ":" s then 1
+  else if isPrefixOf "→" s then 1
+  else 0
+
+-- Where the word at the front of s ends: at a blank, a separator or the end.
+wordEnd : Int -> String -> Int
+wordEnd i s =
+  if geInt i (strLength s) then i
+  else if isBlank (codePointAt i s) then i
+  else if gtInt (sepLength (strDrop i s)) 0 then i
+  else wordEnd (plusInt i 1) s
+
+-- The words of a line, every separator spelled "->": "50->765" gives 50, ->, 765.
+wordsOf : String -> [String]
+wordsOf line =
+  let s = dropBlanks line in
+  if eqInt (strLength s) 0 then []
+  else if gtInt (sepLength s) 0 then ["->" | wordsOf (strDrop (sepLength s) s)]
+  else [strTake (wordEnd 0 s) s | wordsOf (strDrop (wordEnd 0 s) s)]
+
+isSep : String -> Bool
+isSep w = eqStr w "->"
+
+-- What is wrong with the first word that is neither a separator nor a number, if any.
+-- The digit check comes first: strToInt reads anything else as 0 or a truncated number.
+badWord : [String] -> Maybe String
+badWord [] = Nothing
+badWord [w | ws] =
+  if isSep w then badWord ws
+  else if not (allFrom isDigit 0 w) then Just (Data.String.concat ["'", w, "' is not a number."])
+  else if gtInt (strLength (dropZeros w)) 9 then Just (strAppend w " is too big: at most 9 digits.")
+  else if eqStr (dropZeros w) "0" then Just "0 is not allowed: the numbers start at 1."
+  else badWord ws
+
+-- The words before the first separator, and those after it when there is one.
+splitAtSep : [String] -> {[String], Maybe [String]}
+splitAtSep [] = {[], Nothing}
+splitAtSep [w | ws] =
+  if isSep w then {[], Just ws}
+  else let {pre, post} = splitAtSep ws in {[w | pre], post}
+
+numbersOf : [String] -> [Int]
+numbersOf ws = Data.List.map (\w . strToInt (dropZeros w)) (Data.List.filter (\w . not (isSep w)) ws)
+
+initLast : [a] -> Maybe {[a], a}
+initLast [] = Nothing
+initLast [x] = Just {[], x}
+initLast [x | xs] = case initLast xs of
+  Nothing => Nothing
+  Just {ini, l} => Just {[x | ini], l}
+
+-- What a line of input asks for.
+data Request = Skip | Quit | Help | All | Riddle [Int] Int | Mistake String
+
+-- The riddle, unless the numbers to play with are missing or too many.
+checkGame : [Int] -> Int -> Request
+checkGame game target =
+  if eqInt (intLength game) 0 then Mistake "no numbers before the target."
+  else if gtInt (intLength game) maxNumbers
+    then Mistake (Data.String.concat [intToStr (intLength game), " numbers are too many: at most ",
+                                      intToStr maxNumbers, " (", intToStr (plusInt maxNumbers 1),
+                                      " would take over a minute)."])
+  else Riddle game target
+
+-- Without a separator the last number is the target.
+lastIsTarget : [Int] -> Request
+lastIsTarget nums = case initLast nums of
+  Nothing => Mistake "no numbers."
+  Just {game, target} =>
+    if eqInt (intLength game) 0 then Mistake "only one number: give the numbers, then the target."
+    else checkGame game target
+
+-- After the separator comes exactly one number, the target.
+targetAfterSep : [Int] -> [String] -> Request
+targetAfterSep game rest =
+  if anyOf isSep rest then Mistake "more than one separator."
+  else case numbersOf rest of
+    [] => Mistake "no target after the separator."
+    [target] => checkGame game target
+    _ => Mistake "only one number, the target, may follow the separator."
+
+-- "1 3 7 10 25 50 -> 765", or without a separator "1 3 7 10 25 50 765".
+readRiddle : [String] -> Request
+readRiddle ws =
+  case badWord ws of
+    Just msg => Mistake msg
+    Nothing =>
+      let {pre, post} = splitAtSep ws in
+      case post of
+        Nothing => lastIsTarget (numbersOf ws)
+        Just rest => targetAfterSep (numbersOf pre) rest
+
+isOneOf : String -> [String] -> Bool
+isOneOf s names = Data.List.elem eqStr s names
+
+request : String -> Request
+request line =
+  let s = trim line in
+  if Data.String.null s then Skip
+  else if not (allFrom (\c . not (isControl c)) 0 s)
+    then Mistake "arrow keys and other control keys do not work here; type the riddle again."
+  else if isOneOf s [":q", "q", "quit", "exit"] then Quit
+  else if isOneOf s [":h", "h", "help", "?"] then Help
+  else if isOneOf s [":a", ":all"] then All
+  else if isPrefixOf ":" s
+    then Mistake (Data.String.concat ["unknown command '", s, "'; :h shows the help."])
+  else readRiddle (wordsOf s)
+
+-- ── The session ──────────────────────────────────────────────────────────────
+
+-- Solutions listed after a riddle; :all lists every one.
+maxShown : Int
+maxShown = 12
+
+banner : String
+banner = intercalate "\n"
+  [ "Countdown riddles: reach the target from the numbers with + − × ÷."
+  , "Enter one like  1 3 7 10 25 50 -> 765   (:h help, :q quit)"
+  , "Five numbers answer at once, six take a few seconds." ]
+
+help : String
+help = intercalate "\n"
+  [ "Enter the numbers, then the target, on one line:"
+  , "  1 3 7 10 25 50 -> 765     '=', ':' or '→' work like '->'"
+  , "  1 3 7 10 25 50 765        without one, the last number is the target"
+  , "Each number is used at most once; every step is a whole number, never negative."
+  , Data.String.concat ["Up to ", intToStr maxNumbers,
+      " numbers: five answer at once, six take a few seconds."]
+  , Data.String.concat ["The ", intToStr maxShown,
+      " simplest solutions are listed; :all lists all of the last riddle's."]
+  , ":h shows this help; :q or Ctrl-D quits." ]
+
+plural : Int -> String -> String
+plural k noun = Data.String.concat [intToStr k, " ", noun, if eqInt k 1 then "" else "s"]
+
+padLeft : Int -> String -> String
+padLeft width s = strAppend (Data.String.replicate (subInt width (strLength s)) " ") s
+
+-- "   1  (50 + 1) × (25 − 10)" up to number limit, right-aligned to width; then how many are left.
+printSolutions : Int -> Int -> Int -> [String] -> IO Unit
+printSolutions limit width i [] = pure {}
+printSolutions limit width i [s | ss] =
+  if gtInt i limit
+    then putStrLn (Data.String.concat ["  … and ", intToStr (intLength [s | ss]),
+                                       " more (:all lists them)"])
+    else do
+      putStrLn (Data.String.concat ["  ", padLeft width (intToStr i), "  ", s])
+      printSolutions limit width (plusInt i 1) ss
+
+-- The count and the first limit solutions, then a blank line.
+listSolutions : Int -> [String] -> IO Unit
+listSolutions limit sols = do
+  let k = intLength sols
+  if eqInt k 0
+    then putStrLn "No exact solution."
+    else if gtInt k limit
+      then do
+        putStrLn (Data.String.concat [plural k "solution", " found, the ", intToStr limit,
+                                      " simplest:"])
+        printSolutions limit (strLength (intToStr limit)) 1 sols
+      else do
+        putStrLn (strAppend (plural k "solution") " found:")
+        printSolutions limit (strLength (intToStr k)) 1 sols
+  putStrLn ""
+
+-- The last riddle: its title line and its distinct solutions, simplest first.
+data Solved = NotYet | Solved String [String]
+
+-- Riddle n: echo it at once, then solve it and list the solutions.
+answer : Int -> [Int] -> Int -> IO Solved
+answer n game target = do
+  let title = Data.String.concat ["Riddle ", intToStr n, ": ",
+                intercalate " " (Data.List.map (\x . intToStr x) game), " → ", intToStr target]
+  putStrLn title
+  let found = solveList (Data.List.map intToBinNat game) (intToBinNat target)
+  let sols = distinct (Data.SortedMap.empty Data.String.compare)
+                      (Data.List.map (render Top) (simplestFirst (intLength game) found))
+  listSolutions maxShown sols
+  pure (Solved title sols)
+
+-- :all, every solution of the last riddle.
+listAll : Solved -> IO Unit
+listAll NotYet = putStrLn "Error: no riddle yet; :all lists the solutions of the last one."
+listAll (Solved title sols) = do
+  putStrLn title
+  listSolutions (intLength sols) sols
+
+-- The session's value, printed by the client after a blank line: the goodbye line.
+data Farewell = Goodbye
+
+-- n numbers the next riddle, last is the one before (an IO loop must take an argument).
+loop : Int -> Solved -> IO Farewell
+loop n last = do
+  putStr "> "
+  ml <- getLine
+  case ml of
+    Nothing => do
+      putStrLn ""
+      pure Goodbye
+    Just line => case request line of
+      Skip => loop n last
+      Quit => pure Goodbye
+      Help => do
+        putStrLn help
+        loop n last
+      All => do
+        listAll last
+        loop n last
+      Mistake msg => do
+        putStrLn (strAppend "Error: " msg)
+        loop n last
+      Riddle game target => do
+        solved <- answer n game target
+        loop (plusInt n 1) solved
+
+main : IO Farewell
+main = do
+  putStrLn banner
+  loop 1 NotYet

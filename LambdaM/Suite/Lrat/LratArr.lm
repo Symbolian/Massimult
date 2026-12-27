@@ -1,0 +1,10 @@
+-- Example: an LRAT proof checked step by step, the clauses packed in arrays, the steps taken by halves.
+-- Engine: Matrima (arrays)
+module LratArr
+
+import LratArrCore
+import LratArrData
+
+-- steps that passed; equals nSteps when the refutation checks
+main : Int
+main = checkRange 0 nSteps

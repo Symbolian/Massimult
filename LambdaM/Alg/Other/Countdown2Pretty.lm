@@ -1,0 +1,21 @@
+-- Example: the solutions of Alg.Other.Countdown2 as equations.
+-- Module: no main; run by Suite/CountdownHarder2.lm
+module Alg.Other.Countdown2Pretty
+
+import Alg.Other.Countdown2
+import Data.List
+import Num.BinNat
+
+
+data PrettyExpr = Add [PrettyExpr] [PrettyExpr] | Mul [PrettyExpr] [PrettyExpr] | Num BinNat
+
+data PrettySolution = Eq PrettyExpr PrettyExpr
+
+fromExpr : Expr -> PrettyExpr
+fromExpr (Sum positives negatives) = Add (map fromExpr positives) (map fromExpr negatives)
+fromExpr (Product numerators denominators) = Mul (map fromExpr numerators) (map fromExpr denominators)
+fromExpr (Number n) = Num n
+
+attachTarget : [PrettyExpr] -> BinNat -> [PrettySolution]
+attachTarget Nil target = Nil
+attachTarget (Cons expr exprs) target = Cons (Eq expr (Num target)) (attachTarget exprs target)

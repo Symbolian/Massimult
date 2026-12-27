@@ -1,8 +1,14 @@
+LambdaM/Alg/Countdown.lm: loads
+LambdaM/Alg/CountdownFull.lm: loads
+LambdaM/Alg/CountdownInt.lm: loads
+LambdaM/Alg/CountdownNew.lm: loads
 LambdaM/Alg/Faculty.lm: loads
 LambdaM/Alg/FacultyPar.lm: loads
 LambdaM/Alg/Fib.lm: loads
 LambdaM/Alg/FibInt.lm: loads
 LambdaM/Alg/FibPar.lm: loads
+LambdaM/Alg/Other/Countdown2.lm: loads
+LambdaM/Alg/Other/Countdown2Pretty.lm: loads
 LambdaM/Alg/Queens.lm: loads
 LambdaM/Alg/Quicksort.lm: loads
 LambdaM/Alg/QuicksortInput.lm: loads
@@ -51,6 +57,29 @@ LambdaM/Suite/Array/Slice16384.lm: compiles
 LambdaM/Suite/Array/Slice256.lm: compiles
 LambdaM/Suite/Array/Slice64.lm: compiles
 LambdaM/Suite/Array/Slice8.lm: compiles
+LambdaM/Suite/CountdownBiggerNew.lm: status 0, 3488829373 124, value   [], Product [Number 25, Number 7] [Number 1]]
+LambdaM/Suite/CountdownBiggerPar.lm: compiles
+LambdaM/Suite/CountdownHarder2.lm: status 0, 1199498399 324, value   (Num 100), Eq (Mul [Num 25, Add [Num 3, Num 1] []] []) (Nu
+LambdaM/Suite/CountdownHarderPar.lm: status 0, 2536647436 787, value   [Number 1], Product [Number 25, Sum [Number 10, Number 1] 
+LambdaM/Suite/CountdownIO.lm: status 0, 687862136 335, value Goodbye
+LambdaM/Suite/CountdownNew.lm: status 0, 4153772039 283, value   [Number 3], Sum [Number 10] [Product [Number 3, Number 2] 
+LambdaM/Suite/Cross/Countdown765.lm: compiles
+LambdaM/Suite/Cross/Countdown777.lm: status 0, 1590206987 89, value   [Number 4]]
+LambdaM/Suite/Cross/CountdownInt765.lm: compiles
+LambdaM/Suite/Cross/Fib30.lm: compiles
+LambdaM/Suite/Cross/FibInt30.lm: status 0, 1798781226 8, value 832040
+LambdaM/Suite/Cross/Queens10.lm: compiles
+LambdaM/Suite/Cross/Quicksort100000.lm: compiles
+LambdaM/Suite/Cross/Quicksort250000.lm: compiles
+LambdaM/Suite/Cross/Quicksort32000.lm: compiles
+LambdaM/Suite/Cross/QuicksortInt32000.lm: status 0, 2100174667 212997, value [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 
+LambdaM/Suite/Cross/ShortestPathIntMesh9.lm: compiles
+LambdaM/Suite/Cross/ShortestPathMesh10.lm: compiles
+LambdaM/Suite/Cross/ShortestPathMesh9.lm: compiles
+LambdaM/Suite/Cross/Sieve10000.lm: compiles
+LambdaM/Suite/Cross/Sieve100000.lm: compiles
+LambdaM/Suite/Cross/SieveInt10000.lm: compiles
+LambdaM/Suite/Demo/Queens.lm: status 0, 149353491 4, value 92
 LambdaM/Suite/DropStr200.lm: status 0, 3065087771 5, value 400
 LambdaM/Suite/FacDouble20.lm: status 0, 1102114598 21, value 2.43290200817664e18
 LambdaM/Suite/FacInt20.lm: status 0, 3009914906 21, value 2432902008176640000
@@ -71,6 +100,16 @@ LambdaM/Suite/IORef/CounterPure1000000.lm: status 0, 2248864695 9, value 1000000
 LambdaM/Suite/IORef/ManyRefs100000.lm: compiles
 LambdaM/Suite/IORef/UnionFindIOArray100000.lm: compiles
 LambdaM/Suite/IORef/UnionFindIORef100000.lm: compiles
+LambdaM/Suite/Lrat/LratArr.lm: compiles
+LambdaM/Suite/Lrat/LratArrCore.lm: loads
+LambdaM/Suite/Lrat/LratArrData.lm: loads
+LambdaM/Suite/Lrat/LratArrSeq.lm: compiles
+LambdaM/Suite/Lrat/LratCore.lm: loads
+LambdaM/Suite/Lrat/LratDC.lm: compiles
+LambdaM/Suite/Lrat/LratData.lm: loads
+LambdaM/Suite/Lrat/LratSeq.lm: compiles
+LambdaM/Suite/Other/Countdown.lm: status 0, 907735753 220, value       (Singleton (Number 2))) [], Number 1]]
+LambdaM/Suite/Other/Countdown2.lm: status 0, 901862594 156, value     []) (Num 3), Eq (Add [Num 10] [Mul [Num 3, Num 2] [], Nu
 LambdaM/Suite/PlusInt99.lm: status 0, 4094297488 5, value 198
 LambdaM/Suite/Process/ManyMessages100000.lm: compiles
 LambdaM/Suite/Process/ManyMessagesBounded100000.lm: compiles

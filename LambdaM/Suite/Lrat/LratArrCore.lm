@@ -1,0 +1,78 @@
+-- Example: the check of an LRAT step by reverse unit propagation, over clauses packed in one flat array.
+-- Module: no main; run by Suite/Lrat/LratArr.lm
+module LratArrCore
+
+import Prelude
+import Data.List
+import Data.Array
+import LratArrData
+
+-- The same check as LratCore over the packed database: a clause is a range in one
+-- flat Array Int, so a literal costs one cell and the steps split by index.
+
+data Res = Conflict | Unit Int | Other
+
+grain : Int
+grain = 4
+
+negLit : Int -> Int
+negLit l = subInt 0 l
+
+elemI : Int -> [Int] -> Bool
+elemI x [] = False
+elemI x [y | ys] = if eqInt x y then True else elemI x ys
+
+-- forward declarations: each of the three pairs below is mutually recursive
+scanL : Int -> Int -> Int -> [Int] -> Res -> Res
+propH : Int -> Int -> Int -> [Int] -> Bool
+checkRange : Int -> Int -> Int
+
+-- dbLits[i..end) under the trail: Conflict = every literal falsified,
+-- Unit l = exactly one unassigned, Other = satisfied or two unassigned
+scanC : Int -> Int -> [Int] -> Res -> Res
+scanC i end trail acc =
+  if geInt i end then acc else scanL (tupleGet dbLits i) i end trail acc
+
+scanL l i end trail acc =
+  if elemI l trail then Other
+    else if elemI (negLit l) trail then scanC (plusInt i 1) end trail acc
+           else case acc of
+                  Conflict => scanC (plusInt i 1) end trail (Unit l)
+                  Unit u => Other
+                  Other => Other
+
+-- walk the hints stHints[j..hend) in order, each one unit until one conflicts
+propC : Int -> Int -> [Int] -> Bool
+propC j hend trail =
+  if geInt j hend then False else propH (tupleGet stHints j) j hend trail
+
+propH h j hend trail =
+  case scanC (tupleGet dbOff (subInt h 1)) (tupleGet dbOff h) trail Conflict of
+    Conflict => True
+    Unit u => propC (plusInt j 1) hend [u | trail]
+    Other => False
+
+negRange : Int -> Int -> [Int] -> [Int]
+negRange i end acc =
+  if geInt i end then acc
+    else negRange (plusInt i 1) end [negLit (tupleGet stLits i) | acc]
+
+checkOne : Int -> Int
+checkOne s =
+  if propC (tupleGet stHintOff s) (tupleGet stHintOff (plusInt s 1))
+           (negRange (tupleGet stOff s) (tupleGet stOff (plusInt s 1)) [])
+    then 1 else 0
+
+checkSeqR : Int -> Int -> Int -> Int
+checkSeqR i end acc =
+  if geInt i end then acc
+    else checkSeqR (plusInt i 1) end (plusInt acc (checkOne i))
+
+-- the split: both halves are independent work, and the guard is O(1)
+checkSplit : Int -> Int -> Int -> Int
+checkSplit lo mid hi = plusInt (checkRange lo mid) (checkRange mid hi)
+
+checkRange lo hi =
+  if leInt (subInt hi lo) grain
+    then checkSeqR lo hi 0
+    else checkSplit lo (plusInt lo (quotInt (subInt hi lo) 2)) hi

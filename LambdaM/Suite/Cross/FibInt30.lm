@@ -1,0 +1,8 @@
+-- Example: the 30th Fibonacci number by the naive recursion, over machine integers.
+-- Engine: Lambda
+module Suite.Cross.FibInt30
+
+import Alg.FibInt
+
+main : Int
+main = sfibInt 30

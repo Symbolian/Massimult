@@ -1,0 +1,9 @@
+-- Example: the primes up to 10000 by the list sieve, over binary naturals.
+-- Engine: Lambda, long
+module Suite.Cross.Sieve10000
+
+import Alg.Sieve
+import Num.BinNat
+
+main : [BinNat]
+main = testSieve 10000

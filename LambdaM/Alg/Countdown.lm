@@ -1,0 +1,448 @@
+-- Example: the Countdown numbers game, a first solver: every expression over the given numbers that reaches the target.
+-- Module: no main; run by Suite/Other/Countdown.lm
+module Alg.Countdown
+
+import Prelude
+import Data.Bool
+import Num.Nat
+import Num.BinPos
+import Num.BinInt
+import Num.BinNat
+
+import Data.Maybe
+import Data.List
+import Alg.Quicksort
+import Data.List1
+import Data.List2
+import Num.Conversions
+
+
+
+seedSequence : [a] -> [[a]]
+seedSequence Nil = Nil
+seedSequence (Cons x xs) = Cons (Cons x Nil) (seedSequence xs)
+
+sequenceListHlp : [a] -> [[a]] -> [[a]]
+sequenceListHlp xs Nil = seedSequence xs
+sequenceListHlp xs xss =
+  let xss' = map (\x . (map (\u . Cons x u) xss)) xs in
+  concats xss'
+
+sequenceList : [[a]] -> [[a]]
+sequenceList Nil = Nil
+sequenceList (Cons xs xss) =
+ let ind = sequenceListHlp xs (sequenceList xss) in
+ ind
+
+clearup : [[a]] -> [[a]]
+clearup Nil = Nil
+clearup (Cons Nil xs) = clearup xs
+clearup (Cons x xs) = Cons x (clearup xs)
+
+-----------------------
+-- Needs to be invariant that a Sum does not contain Sums,
+-- and Products don't contain Products at first level.
+--                   +             -                     *           /
+data Expr = Sum (List1 Expr) [Expr] | Product (List1 Expr) [Expr] | Number BinNat
+
+-- Bad means malformed Expr, Error means divide error, result is a valid BinInt output
+data Eval = Bad | Error | Result BinNat
+
+-- Checking invariants
+isProduct : Expr -> Bool
+isProduct (Number x) = True
+isProduct (Product xs ys) = True
+isProduct (Sum xs ys) = False
+
+isSum : Expr -> Bool
+isSum (Number x) = True
+isSum (Product xs ys) = False
+isSum (Sum xs ys) = True
+
+-- elements take the form of a Product or Number
+areProducts : [Expr] -> Bool
+areProducts Nil = True
+areProducts (Cons x xs) = and (isProduct x) (areProducts xs)
+
+-- elements take the form of a Sum or Number
+areSums : [Expr] -> Bool
+areSums Nil = True
+areSums (Cons x xs) = and (isSum x) (areSums xs)
+
+mutual
+  areGoodExprs : [Expr] -> Bool
+  areGoodExprs Nil = True
+  areGoodExprs (Cons x xs) = and (goodExpr x) (areGoodExprs xs)
+
+  areGoodProducts : [Expr] -> Bool
+  areGoodProducts exprs = and (areProducts exprs) (areGoodExprs exprs)
+
+  areGoodSums : [Expr] -> Bool
+  areGoodSums exprs = and (areSums exprs) (areGoodExprs exprs)
+
+  -- defines and checks invariants for an Expr
+  goodExpr : Expr -> Bool
+  goodExpr (Number whole) = True
+  goodExpr (Sum positive negative) = and (areGoodProducts (list1ToList positive)) (areGoodProducts negative)
+  goodExpr (Product numerator denominator) = and (areGoodSums (list1ToList numerator)) (areGoodSums denominator)
+
+sumEval : Eval -> Eval -> Eval
+sumEval Bad _ = Bad
+sumEval _ Bad = Bad
+sumEval Error _ = Error
+sumEval _ Error = Error
+sumEval (Result u) (Result v) = Result (Num.BinNat.plus u v)
+
+minusEval : Eval -> Eval -> Eval
+minusEval Bad _ = Bad
+minusEval _ Bad = Bad
+minusEval Error _ = Error
+minusEval _ Error = Error
+minusEval (Result u) (Result v) = case (minusmb u v) of
+  Nothing => Error
+  Just n => Result n
+
+productEval : Eval -> Eval -> Eval
+productEval Bad _ = Bad
+productEval _ Bad = Bad
+productEval Error _ = Error
+productEval _ Error = Error
+productEval (Result u) (Result v) = Result (Num.BinNat.mult u v)
+
+divideEval : Eval -> Eval -> Eval
+divideEval Bad _ = Bad
+divideEval _ Bad = Bad
+divideEval Error _ = Error
+divideEval _ Error = Error
+divideEval (Result u) (Result v) = case Num.BinNat.exactBinIntDivision u v of
+  Nothing => Error
+  Just x => Result x
+
+sumsEval : [Eval] -> Eval
+sumsEval Nil = Result 0
+sumsEval (Cons e es) = sumEval e (sumsEval es)
+
+productsEval : [Eval] -> Eval
+productsEval Nil = Result 1
+productsEval (Cons e es) = productEval e (productsEval es)
+
+-- Assumes 'good' Expr
+evalHlp : Expr -> Eval
+evalHlp (Number x) = Result x
+evalHlp (Sum positive negative) =
+  let positive' = (map1 evalHlp positive) in
+  let negative' = (Data.List.map evalHlp negative) in
+  minusEval (sumsEval (list1ToList positive')) (sumsEval negative')
+evalHlp (Product numerator denominator) =
+  let numerator' = (map1 evalHlp numerator) in
+  let denominator' = (Data.List.map evalHlp denominator) in
+  divideEval (productsEval (list1ToList numerator')) (productsEval denominator')
+
+  -- Evaluates numerical value of an Expr into an Eval type:
+eval : Expr -> Eval
+eval expr = case (goodExpr expr) of
+  True => evalHlp expr
+  False => Bad
+
+-- GAME REQUIREMENT target and arguments must be non-negative (hence BinNat).
+-- At least 1 target and argument. Solutions should not pass through ring of rationals
+-- or even negative numbers.
+
+
+evalEq : Eval -> BinNat -> Bool
+evalEq Bad result = False
+evalEq Error result = False
+evalEq (Result x) result = Num.BinNat.eq x result
+
+--------------------------------
+
+exprSum0 : Expr
+exprSum0 = Sum (Singleton (Number 0)) Nil
+
+exprSumBad : Expr
+exprSumBad = Sum (Singleton exprSum0) Nil
+
+toggle : [Bool]
+toggle = [ True , False ]
+
+comma : a -> a -> {a, a}
+comma x y = {x , y}
+
+-- Invariant input is a Product and output a Sum:
+topProduct : Expr -> Expr
+topProduct (Product x y) = Sum (Singleton (Product x y)) Nil
+topProduct _ = Number 0         -- error
+
+-------------------------
+-- Helper functions
+
+-- Counts the number of equal head elements
+countHead : [a] -> (a -> a -> Bool) -> Nat
+countHead Nil eq = Z
+countHead (Cons x Nil) eq = 1
+countHead (Cons x (Cons y ys)) eq = case eq x y of
+  True => S (countHead (Cons y ys) eq)
+  False => 1
+
+-- Splits a list into its equal head elements and a tail
+splitHead : [a] -> (a -> a -> Bool) -> {[a], [a]}
+splitHead Nil eq = { Nil , Nil}
+splitHead (Cons x Nil) eq = { Cons x Nil , Nil}
+splitHead (Cons x (Cons y ys)) eq = case eq x y of
+  True => let {left, right} = splitHead (Cons y ys) eq in
+    { Cons x left , right }
+  False => { Cons x Nil , Cons y ys }
+
+splitSameHlp : [{[a], [a]}] -> [{[a], [a]}]
+splitSameHlp Nil = Nil
+splitSameHlp (Cons tpl tpls) = case ('2 tpl) of
+  Nil => Cons tpl tpls
+  Cons x xs => splitSameHlp (Cons { Cons x ('1 tpl) , xs } (Cons tpl tpls))
+
+-- Generates all tuples of a binary partition of a List of identical elements,
+-- eg [1,1] => [{[1,1],[]} , {[1],[1]} , {[],[1,1]}]
+splitSame : [a] -> [{[a], [a]}]
+splitSame xs = splitSameHlp (Cons { Nil , xs } Nil)
+
+outerAddHlp : {[a], [a]} ->
+              {[a], [a]} ->
+              {[a], [a]}
+outerAddHlp tpl1 tpl2 = let tpl1L = '1 tpl1 in let tpl2L = '1 tpl2 in
+                        let tpl1R = '2 tpl1 in let tpl2R = '2 tpl2 in
+                        { concat tpl1L tpl2L , concat tpl1R tpl2R }
+
+outerAdd : {[a], [a]} ->
+           [{[a], [a]}] ->
+           [{[a], [a]}]
+outerAdd tpl Nil = Nil
+outerAdd tpl1 (Cons tpl2 tpls) = Cons (outerAddHlp tpl1 tpl2) (outerAdd tpl1 tpls)
+
+-- Merges two Lists of Tuple Lists in a certain way:
+outerProduct : [{[a], [a]}] ->
+               [{[a], [a]}] ->
+               [{[a], [a]}]
+outerProduct Nil tpls2 = Nil
+outerProduct (Cons tpl1 tpls1) tpls2 = concat (outerAdd tpl1 tpls2) (outerProduct tpls1 tpls2)
+
+-- Gives all unique *binary* partitions of an ordered List
+split : [a] -> (a -> a -> Bool) -> [{[a], [a]}]
+split Nil eq = Cons ({ Nil , Nil }) Nil
+split xs eq = let headStrip = splitHead xs eq in
+  let heads = splitSame ('1 headStrip) in
+  let ind = split ('2 headStrip) eq in
+  outerProduct heads ind
+
+-- Generates all unique permutations of a partition of a List of identical elements,
+-- eg [] => [ [] ]
+-- eg [1] => [ [[1]] ]
+-- eg [1,1] => [ [[1,1]] , [[1],[1]] ]
+-- eg [1,1,1] => [ [[1,1,1]] , [[1], [1,1]] , [[1],[1],[1]] ]
+partitionsSameHlp : [a] -> Nat -> [[[a]]]
+partitionsSameHlp Nil n = Cons Nil Nil
+partitionsSameHlp xs Z = Nil
+partitionsSameHlp xs (S x) = if lt x (binNatToNat (length xs))
+  then
+  let tl' = drop (S x) xs in
+  let hd' = take (S x) xs in
+  let prts = map (\u . Cons hd' u) (partitionsSameHlp tl' (S x)) in
+  concat prts (partitionsSameHlp xs x)
+  else partitionsSameHlp xs x
+
+partitionsSame : [a] -> [[[a]]]
+partitionsSame xs = partitionsSameHlp xs (binNatToNat (length xs))
+
+-- This is NOT fully correct (repeats!): a simplification
+--addPartitions' :  List (List a) -> List (List a) -> List (List (List a))
+--addPartitions' Nil ys = Cons ys Nil
+--addPartitions' (Cons tm tms) ys = map (\u . Cons tm u) (addPartitions tms ys)
+
+-- This is NOT fully correct (due to repeats).
+-- 'Adds' a partition to another in all possible permutations.
+-- Takes out *some* repeats anyway, but not all;
+-- the game does not require more.
+addPartition : [[a]] -> [[a]] -> [[[a]]]
+addPartition part1 Nil = Cons part1 Nil
+addPartition Nil part2 = Cons part2 Nil
+addPartition (Cons seg1 segs1) (Cons seg2 segs2) =
+  let seg12 = concat seg1 seg2 in
+  let seg12used = map (\u . Cons seg12 u) (addPartition segs1 segs2) in
+  let seg12notused = map (\u . Cons seg2 u) (addPartition (Cons seg1 segs1) segs2) in
+  concat seg12used seg12notused
+
+--                  'same' head partitions    target partition
+addSamesToPartition : [[[a]]] -> [[a]] -> [[[a]]]
+addSamesToPartition Nil target = Nil --Cons target Nil
+addSamesToPartition (Cons prt prts) target = concat (addPartition prt target) (addSamesToPartition prts target)
+
+addSamesToPartitions : [[[a]]] -> [[[a]]] -> [[[a]]]
+addSamesToPartitions sames Nil = sames  -- base case
+addSamesToPartitions sames (Cons prt prts) = concats
+  (map (\u . addSamesToPartition sames u) (Cons prt prts))
+
+-- Gives all unique partitions of an ordered List
+partitions : [a] -> (a -> a -> Bool) -> [[[a]]]
+partitions Nil eq = Nil
+partitions xs eq = let headStrip = splitHead xs eq in
+  let sames = partitionsSame ('1 headStrip) in
+  let ind = partitions ('2 headStrip) eq in
+  addSamesToPartitions sames ind
+
+-------------------------
+-- BinNat Specifics
+
+unsafeTail : [a] -> [a]
+unsafeTail Nil = Nil
+unsafeTail (Cons a rest) = rest
+
+-- Gives all unique partitions of an ordered BinNat List
+binNatPartitions : [BinNat] -> [[[BinNat]]]
+binNatPartitions xs = unsafeTail (partitions xs (eq))
+
+binNatPartitions1 : List1 BinNat -> [[[BinNat]]]
+binNatPartitions1 xs = binNatPartitions (list1ToList xs)
+
+-------------------------
+-- Generating expressions
+
+mutual
+  generateSumsHlp : List1 BinNat -> [BinNat] -> [Expr]
+  generateSumsHlp (Singleton x) Nil = Cons (Number x) Nil
+  generateSumsHlp (Singleton x) (Cons y ys) =
+    let rhsparts = binNatPartitions (Cons y ys) in
+    let rhsExprs = map (\prt . partitionToListListProductExpr prt) rhsparts in
+    let seqExprsRHS = concats (map sequenceList rhsExprs) in
+    map (\u . Sum (Singleton (Number x)) u) seqExprsRHS
+  generateSumsHlp (Cons1 x xs) Nil =
+    let lhsparts1 = binNatPartitions1 (Cons1 x xs) in
+    let lhsExprs = map (\prt . partitionToListListProductExpr prt) lhsparts1 in
+    let seqExprsLHS = concats (map sequenceList lhsExprs) in
+    map (\u . Sum (listToList1 (Number x) u) Nil) seqExprsLHS
+  generateSumsHlp (Cons1 x xs) (Cons y ys) =
+    let rhsparts = binNatPartitions (Cons y ys) in
+    let rhsExprs = map (\prt . partitionToListListProductExpr prt) rhsparts in
+    let seqExprsRHS = concats (map sequenceList rhsExprs) in
+    let lhsparts1 = binNatPartitions1 (Cons1 x xs) in
+    let lhsExprs = map (\prt . partitionToListListProductExpr prt) lhsparts1 in
+    let seqExprsLHS = concats (map sequenceList lhsExprs) in
+    let mapRHS lhs = map (\u . Sum (listToList1 (Number x) lhs) u) seqExprsRHS in
+    let mapLHS = concats (map (\u . mapRHS u) seqExprsLHS) in
+    mapLHS
+
+  generateSumsHlp' : [BinNat] -> [BinNat] -> [Expr]
+  generateSumsHlp' Nil ys = Nil
+  generateSumsHlp' (Cons x xs) ys = generateSumsHlp (consListToList1 x xs) ys
+
+  generateProductsHlp : List1 BinNat -> [BinNat] -> [Expr]
+  generateProductsHlp (Singleton x) Nil = Cons (Number x) Nil
+  generateProductsHlp (Singleton x) (Cons y ys) =
+    let rhsparts = binNatPartitions (Cons y ys) in
+    let rhsExprs = map (\prt . partitionToListListSumExpr prt) rhsparts in
+    let seqExprsRHS = concats (map sequenceList rhsExprs) in
+    map (\u . Product (Singleton (Number x)) u) seqExprsRHS
+  generateProductsHlp (Cons1 x xs) Nil =
+    let lhsparts1 = binNatPartitions1 (Cons1 x xs) in
+    let lhsExprs = map (\prt . partitionToListListSumExpr prt) lhsparts1 in
+    let seqExprsLHS = concats (map sequenceList lhsExprs) in
+    map (\u . Product (listToList1 (Number x) u) Nil) seqExprsLHS
+  generateProductsHlp (Cons1 x xs) (Cons y ys) =
+    let rhsparts = binNatPartitions (Cons y ys) in
+    let rhsExprs = map (\prt . partitionToListListSumExpr prt) rhsparts in
+    let seqExprsRHS = concats (map sequenceList rhsExprs) in
+    let lhsparts1 = binNatPartitions1 (Cons1 x xs) in
+    let lhsExprs = map (\prt . partitionToListListSumExpr prt) lhsparts1 in
+    let seqExprsLHS = concats (map sequenceList lhsExprs) in
+    let mapRHS lhs = map (\u . Product (listToList1 (Number x) lhs) u) seqExprsRHS in
+    let mapLHS = concats (map (\u . mapRHS u) seqExprsLHS) in
+    mapLHS
+
+  generateProductsHlp' : [BinNat] -> [BinNat] -> [Expr]
+  generateProductsHlp' Nil ys = []
+  generateProductsHlp' (Cons x xs) ys = generateProductsHlp (consListToList1 x xs) ys
+
+  generateSums : {[BinNat], [BinNat]} -> [Expr]
+  generateSums tpl = let lhs = '1 tpl in let rhs = '2 tpl in
+    case lhs of
+      Nil => Nil   -- ignore all tuples with lhs operands List empty
+      Cons x xs => generateSumsHlp (consListToList1 x xs) rhs
+
+  generateProducts : {[BinNat], [BinNat]} -> [Expr]
+  generateProducts tpl = let lhs = '1 tpl in let rhs = '2 tpl in
+    case lhs of
+      Nil => Nil   -- ignore all tuples with lhs operands List empty
+      Cons x xs => generateProductsHlp (consListToList1 x xs) rhs
+
+  generateSumsTop : [{[BinNat], [BinNat]}] -> [Expr]
+  generateSumsTop lst2' = concats (map generateSums lst2')
+
+  generateProductsTop : [{[BinNat], [BinNat]}] -> [Expr]
+  generateProductsTop lst2' = concats (map generateProducts lst2')
+
+  -- Lists all possible (top) Sum expressions using all of a List of operands
+  segmentToListSumExpr : [BinNat] -> [Expr]
+  segmentToListSumExpr xs =
+    let splits = split xs (eq) in
+    generateSumsTop splits
+
+  -- Lists all possible (top) Product expressions using all of a List of operands
+  segmentToListProductExpr : [BinNat] -> [Expr]
+  segmentToListProductExpr xs =
+    let splits = split xs (eq) in
+    generateProductsTop splits
+
+  partitionToListListSumExpr : [[BinNat]] -> [[Expr]]
+  partitionToListListSumExpr prt = (map segmentToListSumExpr prt)
+
+  partitionToListListProductExpr : [[BinNat]] -> [[Expr]]
+  partitionToListListProductExpr prt = (map segmentToListProductExpr prt)
+
+----------------
+-- Initial Setup
+
+frontLoad : [a] -> [a] -> [[a]]
+frontLoad Nil lst = Cons lst Nil
+frontLoad (Cons x xs) lst = let ind = frontLoad xs lst in
+  concat (map (Cons x) ind) ind
+
+-- Invariants : List must be ordered, eq is order's equality.
+powerset : [a] -> (a -> a -> Bool) -> [[a]]
+powerset Nil eq = Cons Nil Nil
+powerset xs eq = let {left, right} = splitHead xs eq in
+  let ind = powerset right eq in
+  concats (map (frontLoad left) ind)
+
+mysort : [BinNat] -> [BinNat]
+mysort xs = quicksort leq xs
+
+-----
+
+generateProductsHlpNoNumbers : List1 BinNat -> [BinNat] -> [Expr]
+generateProductsHlpNoNumbers (Singleton x) Nil = Nil
+generateProductsHlpNoNumbers xs1 ys = generateProductsHlp xs1 ys
+
+generateProductsNoNumbers : {[BinNat], [BinNat]} -> [Expr]
+generateProductsNoNumbers tpl = let lhs = '1 tpl in let rhs = '2 tpl in
+    case lhs of
+      Nil => Nil   -- ignore all tuples with lhs operands List empty
+      Cons x xs => generateProductsHlpNoNumbers (consListToList1 x xs) rhs
+
+generateProductsTopNoNumbers : [{[BinNat], [BinNat]}] -> [Expr]
+generateProductsTopNoNumbers lst2' = concats (map generateProductsNoNumbers lst2')
+
+-- Lists all possible (top) Product expressions using all of a List of operands
+-- Avoids 'Number', to avoid repeats from Add side.
+segmentToListProductExprNoNumbers : [BinNat] -> [Expr]
+segmentToListProductExprNoNumbers xs =
+  let splits = split xs (eq) in
+  generateProductsTopNoNumbers splits
+
+-- Generates every permutation of expression, using *all* elements given
+generateExprs : [BinNat] -> [Expr]
+generateExprs xs = concat (segmentToListProductExprNoNumbers xs) (segmentToListSumExpr xs)
+
+-- Generates every permutation of expression, using powerset of List BinNat
+listAllExprs : [BinNat] -> [Expr]
+listAllExprs xs = concats (map generateExprs (reverse (powerset (mysort xs) (eq))))
+
+run : {List1 BinNat, BinNat} -> [Expr]
+run x = let operands = '1 x in let result = '2 x in
+   filter (\u . evalEq (evalHlp u) result) (listAllExprs (list1ToList operands))
