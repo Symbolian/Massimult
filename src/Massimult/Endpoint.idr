@@ -130,3 +130,21 @@ stdlibDigest roots = do
                                  pure (f, text)) files) roots
   let h = foldl (\acc, (f, text) => fnv (fnv acc f) text) 14695981039346656037 (concat parts)
   pure (hex h)
+
+||| Whether one of the roots holds a standard library (`LambdaM/StdLib`).
+export
+holdsLibrary : (roots : List String) -> IO Bool
+holdsLibrary [] = pure False
+holdsLibrary (root :: more) = do
+  Right d <- openDir (root ++ dirSep ++ "LambdaM" ++ dirSep ++ "StdLib")
+    | Left _ => holdsLibrary more
+  closeDir d
+  pure True
+
+||| What the client says when an endpoint asks for modules and the library path holds no
+||| library: the endpoint got no digest, so it could not know the client's library.
+export
+noLibrary : (path : String) -> String
+noLibrary path =
+  "the library path " ++ path ++ " holds no LambdaM/StdLib: the endpoint was not told the client's library, "
+  ++ "asks for modules whole, and the job is sent a second time (-l DIR, or $MASSIMULT_PATH, names the directory that holds LambdaM)"

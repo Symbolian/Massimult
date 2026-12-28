@@ -350,6 +350,9 @@ processREPL (Eval condEvalTm) state =
       let new = filter (\m => not (elem m (map show (keepModules state)))) mods in
       case (condEvalTm, condFile state, new) of
         (Nothing, Just file, _ :: _) => do
+          -- a path without a library gave the endpoint no digest: likely why it asks
+          known <- holdsLibrary (rootsOf (condRootPath state))
+          when (not known) $ ignore (fPutStrLn stderr (noLibrary (fromMaybe "." (condRootPath state))))
           st <- loadFileIntoState file ({ keepModules $= (++ map (\m => MkNamespace (split (== '.') m)) new) } state)
           case condFront st of
             Nothing => pure st

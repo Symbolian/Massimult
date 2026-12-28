@@ -68,3 +68,7 @@ printf 'one\ntwo\n' | PATH=$(pwd)/service:$PATH CANNED_SERVICE=$(pwd)/build/serv
 cat build/service/log
 echo "left in TMPDIR: $(ls build/tmp | wc -l)"
 printf 'one\ntwo\n' | REFERENCE=$1 CANNED=needs $1 -l ../../ -t -n Matrima --endpoint ./canned.sh Input.lm
+
+# A library path without LambdaM/StdLib: a program under LambdaM/ still loads, but the
+# endpoint is told no library. When it asks for a module, the client says why.
+(cd ../../LambdaM && REFERENCE=$1 CANNED=needs $1 -l . -t -n Matrima --endpoint ../tests/endpoint/canned.sh Suite/Fib10.lm 2>&1)

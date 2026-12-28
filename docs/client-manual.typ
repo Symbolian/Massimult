@@ -224,7 +224,8 @@ own place. But the library the client names to an endpoint is the one under
 the library path: `--stdlibDigest` prints its digest, and where there is no
 library it prints `cbf29ce484222325`. An endpoint with library code of its own
 then does not know the client's library and asks for the modules whole, so
-the job is sent a second time (4.2).
+the job is sent a second time (4.2); the client then says, on its standard
+error, that the library path holds no library.
 
 == 1.4 The client on the search path
 

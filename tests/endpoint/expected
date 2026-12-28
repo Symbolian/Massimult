@@ -85,3 +85,7 @@ read: one
 read: two
 
 2
+the library path . holds no LambdaM/StdLib: the endpoint was not told the client's library, asks for modules whole, and the job is sent a second time (-l DIR, or $MASSIMULT_PATH, names the directory that holds LambdaM)
+  "roots": ["Data.Bool"],
+
+55
