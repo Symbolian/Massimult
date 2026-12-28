@@ -214,6 +214,18 @@ order, after the directory of the file that imports it. The LambdaM manual,
 section 4, has the rules in full; a `.lbs` file's imports are looked for under
 `LambdaB/` of the same directories.
 
+The examples of this manual say `-l .`: they are written for the repository's
+directory, as the first run above. In another directory name that one, or set
+`$MASSIMULT_PATH` (1.4) and leave the option out.
+
+A directory that holds no `LambdaM/StdLib` is taken without a word, and a
+program under `LambdaM/` still loads, since its imports are found from its
+own place. But the library the client names to an endpoint is the one under
+the library path: `--stdlibDigest` prints its digest, and where there is no
+library it prints `cbf29ce484222325`. An endpoint with library code of its own
+then does not know the client's library and asks for the modules whole, so
+the job is sent a second time (4.2).
+
 == 1.4 The client on the search path
 
 This manual writes `LambdaMachine` for the client; after a build that is
