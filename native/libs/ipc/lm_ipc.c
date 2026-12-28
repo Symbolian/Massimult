@@ -5,6 +5,7 @@
 #include <sys/wait.h>
 #include <errno.h>
 #include <sys/stat.h>
+#include <fcntl.h>
 
 static char* read_all(int fd) {
   size_t cap = 4096, len = 0;
@@ -95,4 +96,24 @@ int lm_file_mode(const char *path) {
 /* 1 when the descriptor is a terminal, else 0. */
 int lm_is_terminal(int fd) {
   return isatty(fd) ? 1 : 0;
+}
+
+/* The standard input, read to its end, as a file: made new and for its owner alone, the
+   bytes as they come. 0, or -1 when the file could not be made or written. */
+int lm_save_input(const char *path) {
+  int out = open(path, O_WRONLY | O_CREAT | O_EXCL, 0600);
+  if (out < 0) return -1;
+  char buf[4096];
+  ssize_t n;
+  int ok = 1;
+  while (ok && (n = read(0, buf, sizeof(buf))) != 0) {
+    if (n < 0) { if (errno == EINTR) continue; ok = 0; break; }
+    for (ssize_t done = 0; done < n; ) {
+      ssize_t w = write(out, buf + done, (size_t) (n - done));
+      if (w < 0) { if (errno == EINTR) continue; ok = 0; break; }
+      done += w;
+    }
+  }
+  if (close(out) != 0) ok = 0;
+  return ok ? 0 : -1;
 }

@@ -351,7 +351,10 @@ processMain opts =
           then do
             newState <- loadInput f state
             emitLB emitOptions (emitLBDir parsed) (condFront newState)
-            st <- processREPL (Eval Nothing) newState
+            Right ready <- withJobInput newState
+              | Left err => do putStrLn err; exitWith (ExitFailure 1)
+            st <- processREPL (Eval Nothing) ready
+            dropJobInput ready
             case condFront st of
               Nothing => putStrLn "No compiler state found"
               Just es =>

@@ -1,0 +1,18 @@
+module Input
+
+import Control.PrimIO
+import Data.Maybe
+
+-- Says each line of the standard input again; the value is the number of lines.
+go : Int -> IO Int
+go n = do
+  ml <- getLine
+  case ml of
+    Nothing => pure n
+    Just s => do
+      putStr "read: "
+      putStrLn s
+      go (plusInt n 1)
+
+main : IO Int
+main = go (strLength "")

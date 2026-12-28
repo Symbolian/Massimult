@@ -446,7 +446,9 @@ it has less than at an endpoint of one's own machine:
   files, no sockets and no sleep`). Standard output and the clock stay.
 - _Standard input comes with the job._ With `-t File.lm` the client sends its
   standard input along, read to its end before the job leaves, unless it is a
-  terminal; a job has no other input. In the interactive mode a job gets none.
+  terminal; a job has no other input, and a job that is sent once more (the
+  service needs modules whole, section 4) carries the same input again. In the
+  interactive mode a job gets none.
 - _Limits._ The service names the largest limits a job can ask for
   (`--limit`, `--threads`) and what a job gets where it asks for nothing (5.4). At
   its limit a run ends: the result has the status `killed` with the cause

@@ -57,3 +57,14 @@ printf '%064d\n' 0 > build/token
 MATRIMA_TOKEN=build/token $1 $service 2> /dev/null < /dev/null; echo "exit $?"
 # the same endpoint from the environment
 MATRIMA_ENDPOINT=https://127.0.0.1:9/v1 MATRIMA_TOKEN=build/token $1 -l ../../ -t -n Matrima Sum.lm 2> /dev/null < /dev/null; echo "exit $?"
+
+# A job's standard input. At a service it is kept in a file before the job leaves, and when
+# the service wants a module whole, the second sending carries it again: service/curl plays
+# the service and says what each job carried. Nothing of the run stays in $TMPDIR. Then an
+# endpoint that is a program and wants a module first: it reads the input as it runs.
+mkdir -p build/service/jobs build/tmp
+printf 'one\ntwo\n' | PATH=$(pwd)/service:$PATH CANNED_SERVICE=$(pwd)/build/service REFERENCE=$1 TMPDIR=$(pwd)/build/tmp \
+  MATRIMA_TOKEN=build/token $1 -l ../../ -t -n Matrima --endpoint https://service.invalid/v1 Input.lm
+cat build/service/log
+echo "left in TMPDIR: $(ls build/tmp | wc -l)"
+printf 'one\ntwo\n' | REFERENCE=$1 CANNED=needs $1 -l ../../ -t -n Matrima --endpoint ./canned.sh Input.lm

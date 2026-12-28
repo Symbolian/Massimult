@@ -82,11 +82,36 @@ refusal 429 _ = "this account has a job that is not done"
 refusal code body =
   "the service answered " ++ show code ++ maybe "" (\t => ": " ++ t) (parse body >>= member "error" >>= textOf)
 
-||| One job at a service: the result and, when its status is ok, the value. The program's
-||| output appears as it comes. `stdin`: the client's standard input is the program's.
+-- The kept input is the file `stdin` of a directory of its own.
+inputName : String
+inputName = dirSep ++ "stdin"
+
+||| The standard input, read to its end into a file that only its owner reads. A service
+||| cannot ask for input later, and a job that is sent again carries the same input.
 export
-runCloudJob : (url : String) -> (stdin : Bool) -> JobOptions -> LBModule -> IO (Either String (JobResult, Maybe LBTm))
-runCloudJob url stdin options modul = do
+keepInput : IO (Either String String)
+keepInput = do
+  Right dir <- freshDir
+    | Left err => pure (Left err)
+  let file = dir ++ inputName
+  True <- saveInput file
+    | False => do ignore (removeFile file); ignore (removeDir dir)
+                  pure (Left ("the standard input could not be kept in " ++ file))
+  pure (Right file)
+
+||| The kept input goes when the run is over.
+export
+dropInput : (file : String) -> IO ()
+dropInput file = do
+  ignore (removeFile file)
+  when (isSuffixOf inputName file) $
+    ignore (removeDir (substr 0 (length file `minus` length inputName) file))
+
+||| One job at a service: the result and, when its status is ok, the value. The program's
+||| output appears as it comes. `input`: the file of `keepInput`, the program's standard input.
+export
+runCloudJob : (url : String) -> (input : Maybe String) -> JobOptions -> LBModule -> IO (Either String (JobResult, Maybe LBTm))
+runCloudJob url input options modul = do
   Right token <- readToken
     | Left err => pure (Left err)
   Right dir <- freshDir
@@ -119,9 +144,9 @@ runCloudJob url stdin options modul = do
     | Left err => do tidy; pure (Left (auth ++ ": " ++ show err))
   Right () <- putJob job options modul
     | Left err => do tidy; pure (Left err)
-  if any (== '"') (unpack dir) then do tidy; pure (Left ("a directory with a quote in its name: " ++ dir)) else do
+  if any (== '"') (unpack (dir ++ fromMaybe "" input)) then do tidy; pure (Left ("a directory with a quote in its name: " ++ dir)) else do
     Right (code, _) <- curl (["-F", "options=@\"" ++ optionsFile job ++ "\"", "-F", "program=@\"" ++ programFile job ++ "\""]
-                             ++ (if stdin then ["-F", "stdin=@-"] else []) ++ ["-o", reply, base ++ "/jobs"])
+                             ++ maybe [] (\file => ["-F", "stdin=@\"" ++ file ++ "\""]) input ++ ["-o", reply, base ++ "/jobs"])
       | Left err => do tidy; pure (Left err)
     body <- either (const "") id <$> readFile reply
     if code /= 202 then do tidy; pure (Left (refusal code body)) else

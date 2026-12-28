@@ -39,6 +39,8 @@ record ReplState where
    -- right-nested chain of injections, each level indented further, and its text grows
    -- with the square of its length.
    renderResult : Bool
+   ||| A run of a file at a service: the file that holds its standard input (Massimult.Cloud)
+   jobInput : Maybe String
 
 -- 1 count-reductions | 2 calculate-memory
 public export
@@ -64,3 +66,4 @@ emptyReplState = MkReplState
     noLimits
     False
     True
+    Nothing

@@ -302,4 +302,6 @@ address.
 `LambdaMachine` posts the job, asks for its state with `wait=30` until it is
 done, after each answer fetches the output since the last byte and writes it
 to its standard output, and at the end reads the result and, if there is one,
-the value.
+the value. It reads its standard input to its end before it posts the job: a
+job whose result is `needs-modules` is posted once more, a new job, and
+carries the same `stdin` again.

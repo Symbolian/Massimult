@@ -117,6 +117,25 @@ forEndpoint state es =
   if fromLambdaBase es then Right es
   else compileToLambdaBase ({ letTuples := (frontOptions state).letTuples } defaultFrontOptions) es
 
+||| A run of a file at a service: the standard input, unless it is a terminal, is kept in
+||| a file before the job leaves. The service cannot ask for it later, and a job that is
+||| sent again (`Needs`) carries it again.
+export
+withJobInput : ReplState -> IO (Either String ReplState)
+withJobInput state =
+  if not (onEndpoint state) || isNothing (condFront state) then pure (Right state) else do
+    program <- endpointProgram (endpoint state)
+    terminal <- isTerminal 0
+    if not (isService program) || terminal then pure (Right state) else do
+      Right file <- keepInput
+        | Left err => pure (Left err)
+      pure (Right ({ jobInput := Just file } state))
+
+||| The kept input goes when the run is over.
+export
+dropJobInput : ReplState -> IO ()
+dropJobInput state = maybe (pure ()) dropInput (jobInput state)
+
 ||| Engine Matrima: the program goes to the endpoint as a job, the value comes back as a
 ||| LambdaBase term and is read with the types that stayed here.
 partial
@@ -132,10 +151,7 @@ evalJob state es =
           let modul = MkLBModule ns [] (Just (0, withQualifiers ns (MkId "main"))) prog [] []
               options = MkJobOptions protocolVersion versionString digest (threads state) (profile state)
                           (hints es1 ++ moreHints state) (map show (keepModules state)) (limits state)
-          -- a service gets the standard input with the job when this is a run of a file
-          -- (-t File) and the input is no terminal: it cannot ask for it later
-          piped <- not <$> isTerminal 0
-          answer <- if isService program then runCloudJob program (piped && not (renderResult state)) options modul
+          answer <- if isService program then runCloudJob program (jobInput state) options modul
                     else runJob program options modul
           case answer of
             Left msg => pure (Ran (Left (EngineError msg, Nothing)))

@@ -48,3 +48,12 @@ prim__isTerminal : Int -> PrimIO Int
 export
 isTerminal : HasIO io => (descriptor : Int) -> io Bool
 isTerminal fd = (/= 0) <$> primIO (prim__isTerminal fd)
+
+%foreign "C:lm_save_input,liblmipc"
+prim__saveInput : String -> PrimIO Int
+
+||| The standard input, read to its end, as a new file that only its owner reads: the
+||| bytes as they come. False when the file could not be made or written.
+export
+saveInput : HasIO io => (path : String) -> io Bool
+saveInput path = (== 0) <$> primIO (prim__saveInput path)

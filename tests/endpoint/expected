@@ -73,3 +73,15 @@ exit 1
 
 the service at https://127.0.0.1:9/v1 was not reached (curl ended with 7)
 exit 1
+read: one
+read: two
+
+2
+job 1: 8 bytes of input
+job 2: 8 bytes of input
+left in TMPDIR: 0
+  "roots": ["Data.Bool"],
+read: one
+read: two
+
+2
