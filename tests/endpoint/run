@@ -23,7 +23,7 @@ done
 
 # The client: the value with its types, in a batch and in the REPL with the run's report.
 $1 -l ../../ -t -n Matrima --endpoint $1 Sum.lm
-printf ':l Sum.lm\n:n\n:e\n:p threads=2\n:p threads\n:p profile\n:q\n' | $1 -l ../../ -t -n Matrima --endpoint $1 | grep -v 'Execution time'
+printf ':l Sum.lm\n:n\n:e\n:p threads=2\n:p threads\n:p profile\n:q\n' | $1 -l ../../ -t -n Matrima --endpoint $1 | grep -v ' time  '
 # Doubles without a numeral travel as their bits.
 $1 -l ../../ -t -n Matrima --endpoint $1 ../roundtrip_prim_double/PrimDoubleIEEE.lm
 # An error of the program at run time: the reference endpoint knows only that the run ended.
@@ -72,3 +72,13 @@ printf 'one\ntwo\n' | REFERENCE=$1 CANNED=needs $1 -l ../../ -t -n Matrima --end
 # A library path without LambdaM/StdLib: a program under LambdaM/ still loads, but the
 # endpoint is told no library. When it asks for a module, the client says why.
 (cd ../../LambdaM && REFERENCE=$1 CANNED=needs $1 -l . -t -n Matrima --endpoint ../tests/endpoint/canned.sh Suite/Fib10.lm 2>&1)
+
+# --report: with -t the value goes to standard output as before, and the report of the run
+# follows on standard error. At the reference endpoint, at a service and on engine Lambda.
+notime() { grep -v ' time  \|Time (\|per sec'; }
+$1 -l ../../ -t --report -n Matrima --endpoint $1 Sum.lm 2>&1 | notime
+$1 -l ../../ -t --report -n Matrima --endpoint $1 Sum.lm 2> /dev/null
+mkdir -p build/service2/jobs
+PATH=$(pwd)/service:$PATH CANNED_SERVICE=$(pwd)/build/service2 REFERENCE=$1 TMPDIR=$(pwd)/build/tmp \
+  MATRIMA_TOKEN=build/token $1 -l ../../ -t --report -n Matrima --endpoint https://service.invalid/v1 Sum.lm 2>&1 < /dev/null | notime
+$1 -l ../../ -t --report Sum.lm 2>&1 | notime

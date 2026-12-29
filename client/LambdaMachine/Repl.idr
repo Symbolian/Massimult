@@ -341,6 +341,7 @@ processREPL (Eval condEvalTm) state =
     finish keep (Left (er, Nothing)) = pure ({ feedback := Just (showError er state.condSource) } state)
     finish keep (Right (res, report)) =
       pure ({ condFront := Just (keep res)
+            , runReport := Just report
             , feedback := Just (resultText state (evalResult res) ++ "\n" ++ report) } state)
 
     -- The endpoint wants modules whole: main's file is loaded again with them and sent once

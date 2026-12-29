@@ -92,6 +92,9 @@ reportJob f =  "*** Matrima"
             ++ "\nTransport             : " ++ formatCount (cast f.transport)
             ++ "\nThreads               : " ++ show f.threads
             ++ "\nExecution time        : " ++ sixDecimals f.reductionMs ++ " millisec"
+            ++ "\nJob time              : " ++ sixDecimals f.wallMs ++ " millisec"
+            ++ "\nCore-seconds          : " ++ sixDecimals f.coreSeconds
+            ++ "\nMax memory            : " ++ show f.memoryKiB ++ " KiB"
 
 ||| One `[trace]` line (debug bit 4) with the milliseconds since `clockBefore`.
 export

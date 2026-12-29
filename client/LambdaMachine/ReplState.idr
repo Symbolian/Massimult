@@ -15,7 +15,7 @@ record ReplState where
    ||| The loaded program and what the steps have made of it; Nothing before a load
    condFront : Maybe FrontState
    frontOptions : FrontOptions
-   ||| A sum: 1 report reduction counts, 4 trace
+   ||| A sum: 1 count the reductions of engine Lambda, 4 trace
    debugLevel : Int
    feedback: Maybe String
    condRootPath : Maybe FileName
@@ -41,6 +41,8 @@ record ReplState where
    renderResult : Bool
    ||| A run of a file at a service: the file that holds its standard input (Massimult.Cloud)
    jobInput : Maybe String
+   ||| The report of the last evaluation that gave a value
+   runReport : Maybe String
 
 -- 1 count-reductions | 2 calculate-memory
 public export
@@ -66,4 +68,5 @@ emptyReplState = MkReplState
     noLimits
     False
     True
+    Nothing
     Nothing

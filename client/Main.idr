@@ -68,6 +68,7 @@ data CLOpt
   | Hint String
   | Limit String
   | StdlibDigest
+  | Report
   | Version
   | Help
 
@@ -105,8 +106,10 @@ options =   [  MkOpt ["--version", "-v"] [] [Version]
                   (Just "what a run at the endpoint may take at most: core-seconds, wall-seconds, memory-kib, cells, output-bytes or value-bytes")
             ,  MkOpt ["--stdlibDigest"] [] [StdlibDigest]
                   (Just "print the digest of the standard library under the library path and exit")
+            ,  MkOpt ["--report"] [] [Report]
+                  (Just "with -t: the report of the run on standard error, after the value")
             ,  MkOpt ["--debug"] ["n"] (\f => [DebugLevel (cast f)])
-                  (Just "Debug level, a sum: 1=report reduction counts, 4=trace")
+                  (Just "Debug level, a sum: 1=count the reductions of engine Lambda, 4=trace (default 3)")
             ,  MkOpt ["--letTuples"] [] [LetTuples]
                   (Just "a let of several bindings becomes one tuple")
             ,  MkOpt ["--emitLB"] ["dir"] (\f => [EmitLB f])
@@ -228,9 +231,10 @@ record ParsedOpts where
   hints : List String
   limits : List String
   stdlibDigestOnly : Bool
+  report : Bool
 
 defaultParsedOpts : ParsedOpts
-defaultParsedOpts = MkParsedOpts Nothing Nothing Nothing defaultDebugLevel False False Nothing [] Nothing 0 "" [] [] False
+defaultParsedOpts = MkParsedOpts Nothing Nothing Nothing defaultDebugLevel False False Nothing [] Nothing 0 "" [] [] False False
 
 collectOpts : List CLOpt -> ParsedOpts
 collectOpts = foldl step defaultParsedOpts
@@ -251,6 +255,7 @@ collectOpts = foldl step defaultParsedOpts
       Hint h             => { hints $= (++ [h]) } acc
       Limit l            => { limits $= (++ [l]) } acc
       StdlibDigest       => { stdlibDigestOnly := True } acc
+      Report             => { report := True } acc
       Version            => acc
       Help               => acc
 
@@ -365,6 +370,10 @@ processMain opts =
                     putStrLn (showDoc (prettyTm {ann = ()} 0 lmTm))
                     printMs <- timing clockPrint
                     when ((debugLevel parsed .&. 4) /= 0) $ putStrLn ("[trace] render + print: " ++ show printMs ++ " ms")
+                    -- the value has gone to standard output; the report keeps out of it
+                    when (report parsed) $ do
+                      fflush stdout
+                      maybe (pure ()) (\r => ignore (fPutStrLn stderr r)) (runReport st)
             when (batchFailed st) $ exitWith (ExitFailure 1)
           else case emitLBDir parsed of
             -- --emitLB without -t: the file is written, nothing is evaluated

@@ -261,6 +261,7 @@ is not built or not installed, in this directory as in any other.
 LambdaMachine -l . File.lm                 # the interactive mode, File.lm loaded
 LambdaMachine -l . -t File.lm              # the value of main, on engine Lambda
 LambdaMachine -l . -t -n Matrima File.lm   # the value of main, at an endpoint
+LambdaMachine -l . -t --report File.lm     # and the report of the run, on standard error
 LambdaMachine -l . --emitLB out File.lm    # out/<module>.lbs
 ```
 ]
@@ -271,6 +272,10 @@ with status 0 when there is a value, with status 1 when the file does not
 load, the program is refused or the evaluation ends with an error. Without
 `-t` it starts the interactive mode (section 3). `--emitLB DIR` alone writes
 the program and ends.
+
+With `--report` the report of the run follows the value (section 3 says what
+it names). It goes to standard error, so standard output holds what it holds
+without the option.
 
 What a program writes with `putStr` appears on the client's standard output
 as it runs, and what it reads comes from the client's standard input, on both
@@ -296,7 +301,8 @@ LambdaBase term with the constructors' names.
   [`--keepModule MODULE`], [load this module beside the program and keep all its functions, whether `main` reaches them or not; may be given several times],
   [`--letTuples`], [a `let` of several bindings becomes one tuple],
   [`--stdlibDigest`], [print the digest of the standard library under the library path and end],
-  [`--debug N`], [a sum: 1 reports the counts of a run, 4 traces],
+  [`--report`], [with `-t`: the report of the run on standard error, after the value],
+  [`--debug N`], [a sum: 1 counts the reductions of engine `Lambda`, 4 traces; 3 without the option],
   [`-v`, `--version`; `-h`, `--help`], [the version; the list of the options],
 )
 
@@ -324,8 +330,19 @@ printed. Tab completes the commands, their arguments and the file names after
   [`:q`], [`:quit`], [end],
 )
 
-After an evaluation on engine `Matrima` the report names the figures of the
-run: the rewrites, the transport steps and the workers.
+After an evaluation the interactive mode shows the report of the run; with
+`-t` the option `--report` asks for it. On engine `Matrima` it names the
+figures the endpoint sent with the result:
+
+- `Rewrites` and `Transport`, the steps of the evaluation;
+- `Threads`, the workers;
+- `Execution time`, the time of the reduction alone, and `Job time`, the time
+  of the whole job at the endpoint;
+- `Core-seconds`, the CPU time of the job: at a service what was charged (5.3);
+- `Max memory`.
+
+An endpoint gives 0 for a figure it does not know: the reference endpoint
+(4.3) knows the rewrites and the times.
 
 #note[
 With commands piped into the interactive mode, a program on engine `Matrima`

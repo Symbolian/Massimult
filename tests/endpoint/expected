@@ -28,6 +28,8 @@ Sum.lm>
 Rewrites              : 94.000000
 Transport             : 0.000000
 Threads               : 1
+Core-seconds          : 0.000000
+Max memory            : 0 KiB
 Sum.lm> Worker thread count set to 2
 Sum.lm> Worker thread count 2
 Sum.lm> Profile the endpoint's default
@@ -89,3 +91,29 @@ the library path . holds no LambdaM/StdLib: the endpoint was not told the client
   "roots": ["Data.Bool"],
 
 55
+
+{6, [4, 5]}
+*** Matrima
+Rewrites              : 94.000000
+Transport             : 0.000000
+Threads               : 1
+Core-seconds          : 0.000000
+Max memory            : 0 KiB
+
+{6, [4, 5]}
+
+{6, [4, 5]}
+*** Matrima
+Rewrites              : 94.000000
+Transport             : 0.000000
+Threads               : 1
+Core-seconds          : 0.000000
+Max memory            : 0 KiB
+
+{6, [4, 5]}
+*** Lambda
+ Lambda in size       : 67
+ Lambda out size      : 21
+ Reductions           : 94.000000
+ Max cells lambda     : 0.000000
+ Eval parallel        : 0.0
