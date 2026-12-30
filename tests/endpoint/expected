@@ -11,12 +11,22 @@
 }
 {
   "status": "refused",
-  "error": {"name": "protocol", "text": "this endpoint speaks protocol 1"},
+  "error": {"name": "protocol", "text": "this endpoint takes jobs of level 1, the job is of level 2: the endpoint is the older one"},
+  "limits": {}
+}
+{
+  "status": "refused",
+  "error": {"name": "protocol", "text": "this endpoint takes jobs of level 1, the job is of level 0: the client is the older one"},
   "limits": {}
 }
 {
   "status": "refused",
   "error": {"name": "profile", "text": "this endpoint has its default profile only, not fast"},
+  "limits": {}
+}
+{
+  "status": "refused",
+  "error": {"name": "protocol", "text": "this endpoint takes jobs of level 1, the job is of level 2: the endpoint is the older one"},
   "limits": {}
 }
 
@@ -117,3 +127,26 @@ Max memory            : 0 KiB
  Reductions           : 94.000000
  Max cells lambda     : 0.000000
  Eval parallel        : 0.0
+{
+  "name": "LambdaMachine 0.4.0",
+  "build": "B",
+  "protocols": [1],
+  "profiles": [],
+  "parts": []
+}
+LambdaMachine, the Massimult compiler from LambdaM to LambdaBase 0.4.0 (B), jobs of level 1
+exit 0
+client    LambdaMachine 0.4.0 (B), jobs of level 1
+endpoint  LambdaMachine 0.4.0 (B), takes jobs of level 1: fits
+canned.sh: an endpoint that knows one call
+the endpoint ./canned.sh does not describe itself: it is from before the call `describe`
+exit 1
+exit 1
+client    LambdaMachine 0.4.0 (B), jobs of level 1
+endpoint  an endpoint of later, takes jobs of levels 2 to 3: DOES NOT FIT
+exit 1
+client    LambdaMachine 0.4.0 (B), jobs of level 1
+endpoint  a service (B), takes jobs of level 1: fits
+part      its runner (B), jobs of level 1: fits
+part      its machine (B), wire 0000002a where the runner has 0000002b: DOES NOT FIT
+left in TMPDIR: 0

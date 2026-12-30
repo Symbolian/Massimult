@@ -301,9 +301,10 @@ LambdaBase term with the constructors' names.
   [`--keepModule MODULE`], [load this module beside the program and keep all its functions, whether `main` reaches them or not; may be given several times],
   [`--letTuples`], [a `let` of several bindings becomes one tuple],
   [`--stdlibDigest`], [print the digest of the standard library under the library path and end],
+  [`--describe`], [ask the endpoint what it is and print the chain: client, endpoint and what the endpoint rests on, each with `fits` or `DOES NOT FIT` (section 4.2); status 1 when something does not fit],
   [`--report`], [with `-t`: the report of the run on standard error, after the value],
   [`--debug N`], [a sum: 1 counts the reductions of engine `Lambda`, 4 traces; 3 without the option],
-  [`-v`, `--version`; `-h`, `--help`], [the version; the list of the options],
+  [`-v`, `--version`; `-h`, `--help`], [the version, the build (the commit and its date) and the level of the jobs it sends; the list of the options],
 )
 
 = 3. The interactive mode
@@ -399,7 +400,7 @@ job. What it applied of the limits comes back with the result.
 
 Four things can come back in place of a value:
 
-- _The endpoint refused the job_: it does not speak the client's protocol,
+- _The endpoint refused the job_: it does not take jobs of the client's level,
   has no profile of that name, or does not take the program. The message
   names the reason.
 - _The evaluation ended with an error_ of the program: the error's name
@@ -414,6 +415,23 @@ Four things can come back in place of a value:
 
 When the endpoint cannot be started the client says so and ends with
 status 1.
+
+A client and an endpoint are built apart, so each job says of which _level_ it
+is: one whole number for all the two take from each other. An endpoint takes
+the levels from its oldest to its own; a client that is newer than its
+endpoint gets a refusal that names both, and the endpoint is the one to bring
+up. `--describe` shows the chain without a job:
+
+```
+$ LambdaMachine --describe --endpoint build/exec/LambdaMachine
+client    LambdaMachine 0.4.0 (297bf49 2026-12-29), jobs of level 1
+endpoint  LambdaMachine 0.4.0 (297bf49 2026-12-29), takes jobs of level 1: fits
+```
+
+An endpoint that rests on other programs names each as a line `part`, with
+whether it can work with it. The text in parentheses is the build, the commit
+it was made from and its date (`-dirty`: from files that differ from the
+commit); it is shown and never compared.
 
 The form of a job and of its result is the matter of
 `docs/specs/endpoint-protocol-spec`, for whoever writes an endpoint or another

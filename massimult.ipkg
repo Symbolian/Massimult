@@ -55,6 +55,7 @@ modules   = LambdaBase.EvalError
           , LambdaMachine.Transform.Qualify
           , LambdaMachine.Transform.RunMain
           , LambdaMachine.Types
+          , Lib.BuildId
           , Lib.CStdio
           , Lib.Control.EitherReaderSt
           , Lib.Control.EitherSt

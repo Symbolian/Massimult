@@ -88,8 +88,8 @@
 #let doc-subtitle = [the job a client hands to an endpoint, its result, the routes of a service]
 #let doc-facts = (
   ([Version], [1.0]),
-  ([Date], [2026-12-27]),
-  ([Status], [Normative; protocol 1]),
+  ([Date], [2026-12-30]),
+  ([Status], [Normative; level 1]),
 )
 #if web {
   title(doc-title)
@@ -139,8 +139,8 @@ In this repository `src/Massimult/Job.idr` reads and writes the files,
 goes the way to a service, and `tests/endpoint` shows a job and its results.
 The client `LambdaMachine` is an endpoint too, the reference one (section 7).
 
-The form has a version, the key `protocol` of the options (section 3). This
-document describes version 1.
+A job has a level, the key `protocol` of its options (section 3). Section 9
+says what the level covers and when it rises; this document describes level 1.
 
 = 2. The call
 
@@ -151,7 +151,8 @@ PROGRAM run --job DIR --result DIR
 ]
 
 The endpoint reads the job from the one directory and writes the result into
-the other; both exist when it is called. It ends with status 0 when it has
+the other; both exist when it is called. A second call, `PROGRAM describe
+--result DIR`, asks the endpoint what it is (section 10). It ends with status 0 when it has
 written a result, whatever the result says. Its standard streams are the
 client's: what the program of the job prints appears as it runs, and what it
 reads is the client's input.
@@ -188,8 +189,8 @@ Program and value travel as LambdaBase text, never inside JSON.
   columns: (auto, 1fr), stroke: 0.4pt + luma(200), inset: 5pt,
   fill: (_, y) => if y == 0 { luma(240) },
   [key], [meaning],
-  [`protocol`], [the version of this form, 1. An endpoint refuses another one.],
-  [`client`], [the client's version, a text],
+  [`protocol`], [the job's level, 1 (section 9). An endpoint takes the levels from its oldest to its own and refuses the rest.],
+  [`client`], [the client's version and build, a text],
   [`stdlib`], [the digest of the client's standard library (`--stdlibDigest` prints it), or `""`. An endpoint that holds library code of its own uses it only for a client with the same library.],
   [`threads`], [workers; 0 leaves the number to the endpoint],
   [`profile`], [one of the endpoint's profiles by name; `""` is its default],
@@ -261,8 +262,9 @@ It has its default profile only and applies no limits; of the figures it
 knows the rewrites and the times. An error of the program ends its run
 without a name, since engine `Lambda` ends with a message. It is there to
 check a client and to show the form; `tests/endpoint` runs a job by hand, the
-three refusals, and the answers of an endpoint that asks for modules, ends a
-run and names an error.
+refusals, and the answers of an endpoint that asks for modules, ends a run and
+names an error. Of itself it says that it takes level 1, has no profile but its
+default and rests on nothing (section 10).
 
 = 8. A service
 
@@ -285,7 +287,7 @@ All under the service's address.
   columns: (auto, 1fr), stroke: 0.4pt + luma(200), inset: 5pt,
   fill: (_, y) => if y == 0 { luma(240) },
   [route], [answer],
-  [`GET /capabilities`], [`protocols`, `profiles`, `largest` (the largest limits and workers), `defaults`, `max-program-bytes`, `max-stdin-bytes`],
+  [`GET /capabilities`], [what the service says of itself, with the keys of section 10 (`name`, `build`, `protocols`, `profiles`, `parts`), and `largest` (the largest limits and workers), `defaults`, `max-program-bytes`, `max-stdin-bytes`],
   [`POST /jobs`], [a multipart form with the parts `options` and `program` (sections 3 and 4) and, if the job has input, `stdin`. 202 with `{"id": ..., "position": ...}`; 400 not a job; 401 no account for the token; 402 the quota is used up; 411 no length; 413 too large; 429 the account has a job that is not done],
   [`GET /jobs/ID?wait=S`], [`state` (`queued`, `running`, `done`), `position` (the jobs before this one), `core-seconds`, and `result` (section 5) when the job is done. With `wait` the answer comes when the job is done, or after S seconds (60 at most)],
   [`GET /jobs/ID/output?from=N`], [the bytes the program wrote to its standard output, from byte N],
@@ -305,3 +307,61 @@ to its standard output, and at the end reads the result and, if there is one,
 the value. It reads its standard input to its end before it posts the job: a
 job whose result is `needs-modules` is posted once more, a new job, and
 carries the same `stdin` again.
+
+= 9. The level
+
+The level is one whole number. It stands for all that a client and an endpoint
+take from each other: the form of the options and of the result (sections 3
+and 5), the LambdaBase text of program and value with its operations and what
+each of them yields (`docs/lambdabase-language-manual`,
+`docs/specs/primitive-semantics-spec`), the hint lines, the errors by name.
+
+- A client states the level it was built for, in `protocol`.
+- An endpoint takes the levels from its oldest to its own. It reads the level
+  before anything else of a job: a job of a later level may hold a key or an
+  operation that it cannot read. A job of a level it does not take is
+  `refused` with the name `protocol`, and the text holds the endpoint's levels
+  and the job's.
+- The level rises with every change by which an endpoint of the level before
+  could misread a job, or a client a result, and with everything a job can
+  newly ask for: an operation, a key, a hint. An endpoint keeps the earlier
+  levels as long as it reads them right.
+
+So an endpoint is brought to a new level before its clients are, and a client
+that is newer than its endpoint is told so by the refusal.
+
+The levels so far:
+
+/ level 1: since 2026-12-26. The job and its result as this document describes them.
+
+In this repository the level is `protocolVersion` of `src/Massimult/Job.idr`.
+The case `tests/job_level` holds a checksum of the files that define a job
+beside the level and fails when they change, until the level was looked at:
+raised with its line in the list above, or recorded as it is.
+
+= 10. What an endpoint says of itself
+
+#rules[
+```
+PROGRAM describe --result DIR
+```
+]
+
+The endpoint writes the file `endpoint.json` into the directory, which exists,
+and ends with status 0. A service gives the same keys in its capabilities
+(section 8.2).
+
+Its keys:
+
+/ `name`: the endpoint's name and version, a text.
+/ `build`: which build it is, a text. It is shown and never compared.
+/ `protocols`: the levels of a job it takes (section 9).
+/ `profiles`: its profiles by name, the default left out.
+/ `parts`: what the endpoint itself rests on, a list. Each part has `name` and `build`, texts; `ok`, whether the endpoint can work with it; `note`, a text on what the two take from each other.
+
+This form is open: a reader takes the keys it knows, and only `protocols` must
+be there. `LambdaMachine --describe` asks the endpoint and prints the chain,
+one line for the client, one for the endpoint and one for each part, with
+`fits` or `DOES NOT FIT`; its status is 1 when the endpoint does not take the
+client's level or a part is not `ok`. An endpoint from before this call writes
+no file, and the client says so.

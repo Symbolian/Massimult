@@ -18,10 +18,38 @@ import System.File
 -- one, the value (value.lbs, one LambdaBase term: main's normal form). Program and value
 -- travel as LambdaBase text, never inside JSON.
 
-||| The version of the job's form. An endpoint refuses another one.
+||| The level of the job: of its form and of the LambdaBase it carries. A client states
+||| it (`protocol`); an endpoint takes the levels from its oldest to its own and refuses
+||| the rest (docs/specs/endpoint-protocol-spec, section 9). The case tests/job_level
+||| fails when the files of the job change and this number was not looked at.
 public export
 protocolVersion : Integer
 protocolVersion = 1
+
+||| The oldest level whose jobs this library still reads right.
+public export
+oldestProtocol : Integer
+oldestProtocol = 1
+
+||| The levels from an oldest one to this library's, as an endpoint names them.
+export
+levelsFrom : (oldest : Integer) -> List Integer
+levelsFrom oldest = if oldest > protocolVersion then [] else [oldest .. protocolVersion]
+
+||| "level 1", "levels 1 to 3".
+export
+levelsText : List Integer -> String
+levelsText [] = "no level"
+levelsText [n] = "level " ++ show n
+levelsText (n :: more) = "levels " ++ show n ++ " to " ++ show (foldl max n more)
+
+||| Why an endpoint that takes `levels` refuses a job of level `n`; Nothing when it takes it.
+export
+levelRefusal : (levels : List Integer) -> (n : Integer) -> Maybe String
+levelRefusal levels n =
+  if elem n levels then Nothing else
+    Just ("this endpoint takes jobs of " ++ levelsText levels ++ ", the job is of level " ++ show n ++ ": "
+          ++ (if all (< n) levels then "the endpoint is the older one" else "the client is the older one"))
 
 ||| What a job asks for at most, and in a result what was applied. Nothing leaves a limit
 ||| to the endpoint.
@@ -356,18 +384,40 @@ putJob dir options program =
         | Left err => pure (Left err)
       put (programFile dir) text
 
-||| Reads a job: the options and the program.
+||| The level a job's options name. It is read before anything else of a job: the options
+||| of another level may have keys, and its program operations, that this reader refuses.
 export
-getJob : (dir : String) -> IO (Either String (JobOptions, LBModule))
+levelOf : (optionsText : String) -> Either String Integer
+levelOf src = do
+  let what = "options.json"
+  json <- maybe (Left (what ++ ": not JSON")) Right (parse src)
+  ms <- members what json
+  need what "protocol" ms >>= whole "protocol"
+
+||| The levels of a job that an endpoint made with this library takes.
+export
+levels : List Integer
+levels = levelsFrom oldestProtocol
+
+||| Reads a job for an endpoint: the options and the program. Left: the name and the text of
+||| the refusal, `protocol` for a job of a level the endpoint does not take, `job` for one
+||| that is none.
+export
+getJob : (dir : String) -> IO (Either (String, String) (JobOptions, LBModule))
 getJob dir = do
   Right optionsText <- get (optionsFile dir)
-    | Left err => pure (Left err)
-  Right programText <- get (programFile dir)
-    | Left err => pure (Left err)
-  pure $ do
-    options <- readOptions optionsText
-    program <- either (\e => Left ("program.lbs: " ++ e)) Right (parseLBModule programText)
-    pure (options, program)
+    | Left err => pure (Left ("job", err))
+  case levelOf optionsText of
+    Left err => pure (Left ("job", err))
+    Right level => case levelRefusal levels level of
+      Just text => pure (Left ("protocol", text))
+      Nothing => do
+        Right programText <- get (programFile dir)
+          | Left err => pure (Left ("job", err))
+        pure $ either (\e => Left ("job", e)) Right $ do
+          options <- readOptions optionsText
+          program <- either (\e => Left ("program.lbs: " ++ e)) Right (parseLBModule programText)
+          pure (options, program)
 
 ||| Writes a result into a directory that exists, the value when there is one.
 export
@@ -394,3 +444,102 @@ getResult dir = do
         Right valueText <- get (valueFile dir)
           | Left err => pure (Left err)
         pure (either (\e => Left ("value.lbs: " ++ e)) (\tm => Right (result, Just tm)) (readTerm valueText))
+
+-- === What an endpoint says of itself
+
+||| What an endpoint rests on: a program or a set of files behind it.
+public export
+record Part where
+  constructor MkPart
+  name : String
+  ||| Which build it is; shown, never compared
+  build : String
+  ||| Whether the endpoint can work with it
+  ok : Bool
+  note : String
+
+||| An endpoint's own description (the call `describe`; a service's capabilities).
+public export
+record Description where
+  constructor MkDescription
+  name : String
+  build : String
+  ||| The levels of a job it takes
+  protocols : List Integer
+  profiles : List String
+  parts : List Part
+
+||| The text of endpoint.json.
+export
+writeDescription : Description -> String
+writeDescription d = document
+  [ ("name", JString d.name)
+  , ("build", JString d.build)
+  , ("protocols", JArray (map int d.protocols))
+  , ("profiles", JArray (map JString d.profiles))
+  , ("parts", JArray (map (\p => JObject [ ("name", JString p.name), ("build", JString p.build)
+                                         , ("ok", JBoolean p.ok), ("note", JString p.note) ]) d.parts)) ]
+
+flag : String -> JSON -> Either String Bool
+flag _ (JBoolean b) = Right b
+flag what _ = Left (what ++ ": true or false is expected")
+
+readPart : String -> JSON -> Either String Part
+readPart what json = do
+  ms <- members what json
+  [| MkPart (fromMaybe "" <$> opt str "name" ms) (fromMaybe "" <$> opt str "build" ms)
+            (fromMaybe True <$> opt flag "ok" ms) (fromMaybe "" <$> opt str "note" ms) |]
+
+||| A description. An open form: a service says more in the same answer, and an endpoint
+||| from before the call `describe` less; the levels alone must be there.
+export
+readDescription : String -> Either String Description
+readDescription src = do
+  let what = "the endpoint's description"
+  json <- maybe (Left (what ++ ": not JSON")) Right (parse src)
+  ms <- members what json
+  levels <- need what "protocols" ms
+  [| MkDescription (fromMaybe "" <$> opt str "name" ms) (fromMaybe "" <$> opt str "build" ms)
+                   (case levels of
+                      JArray xs => traverse (whole "protocols") xs
+                      _ => Left "protocols: a list is expected")
+                   (fromMaybe [] <$> opt strings "profiles" ms)
+                   (case lookup "parts" ms of
+                      Nothing => Right []
+                      Just (JArray xs) => traverse (readPart "parts") xs
+                      Just _ => Left "parts: a list is expected") |]
+
+||| The file an endpoint writes its description into.
+export
+descriptionFile : (dir : String) -> String
+descriptionFile dir = dir ++ dirSep ++ "endpoint.json"
+
+||| A part an endpoint rests on.
+export
+part : (name, build : String) -> (ok : Bool) -> (note : String) -> Part
+part = MkPart
+
+||| An endpoint made with this library writes what it is into a directory that exists: its
+||| name and build, its profiles, its parts; the levels are the library's.
+export
+describe : (dir : String) -> (name, build : String) -> (profiles : List String) -> List Part -> IO (Either String ())
+describe dir name build profiles parts =
+  put (descriptionFile dir) (writeDescription (MkDescription name build levels profiles parts))
+
+||| What a client's level and an endpoint's description say of each other: the lines of
+||| the chain, and whether everything fits.
+export
+chainOf : (client, clientBuild : String) -> (endpoint : String) -> Description -> (List String, Bool)
+chainOf client clientBuild endpoint d =
+  let takes = elem protocolVersion d.protocols
+      named = if d.name == "" then endpoint else d.name
+      built : String -> String
+      built b = if b == "" then "" else " (" ++ b ++ ")"
+      fits : Bool -> String
+      fits ok = if ok then "fits" else "DOES NOT FIT"
+      part : Part -> String
+      part p = "part      " ++ p.name ++ built p.build ++ (if p.note == "" then "" else ", " ++ p.note) ++ ": " ++ fits p.ok
+  in ( [ "client    " ++ client ++ built clientBuild ++ ", jobs of level " ++ show protocolVersion
+       , "endpoint  " ++ named ++ built d.build ++ ", takes jobs of " ++ levelsText d.protocols ++ ": " ++ fits takes ]
+       ++ map part d.parts
+     , takes && all (.ok) d.parts )

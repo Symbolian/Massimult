@@ -1,0 +1,5 @@
+# The level of the job (the key `protocol`) says what a client and an endpoint take from
+# each other. Nothing but this case makes sure the number is looked at when the files of
+# the job change: it holds their checksum beside the level, and fails with the rule when one
+# of them is another.
+sh ./lock.sh

@@ -49,6 +49,7 @@ its `expected` after reading the difference.
   examples' page from them.
 - `idris_backend/`: a code generator for Idris 2 that writes LambdaBase, a program of its own.
 - `native/libs/`: the C parts the client links (`readline`, `ipc`).
+- `tools/`: what a build calls (`build-id.sh`, the build a program names as its own).
 - `docs/`: the manuals and the specifications (Typst; `docs/Idris2-to-LambdaBase.md`).
 
 `massimult.ipkg` lists every module under `src/`; CI compares the list with the files, so a new
@@ -60,8 +61,15 @@ Engine `Lambda` is the reference evaluator in this repository. Engine `Matrima` 
 the client reaches it through an endpoint, a program called as
 `PROGRAM run --job DIR --result DIR` (`docs/specs/endpoint-protocol-spec`). The client itself
 is the reference endpoint, on engine `Lambda`; `tests/endpoint` runs jobs against it. A change
-to the job's form changes `Massimult.Job`, that specification and the test together, and the
-protocol's version when an old endpoint could misread the new form.
+to the job's form changes `Massimult.Job`, that specification and the test together.
+
+A job has a level (`protocolVersion`; the specification, section 9): one number for all a
+client and an endpoint take from each other, the operations of LambdaBase included. An
+endpoint takes the levels from its oldest to its own. The case `tests/job_level` fails when
+one of the files of the job changes: raise the level, with its line in the specification, when
+an endpoint of the level before could misread a job or cannot do what a job now asks for;
+then record with `sh tests/job_level/lock.sh --record`. A program's build (`--version`,
+`tools/build-id.sh`) is shown and never compared.
 
 ## Documents
 

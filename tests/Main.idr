@@ -96,6 +96,7 @@ main = do
       , testPaths "roundtrip_st_error"
       , testPaths "roundtrip_string"
       , testPaths "endpoint"
+      , testPaths "job_level"
       , testPaths "examples"
       , testPaths "lsp_protocol"
 

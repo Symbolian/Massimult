@@ -187,3 +187,35 @@ runCloudJob url input options modul = do
                     | Left err => do tidy; pure (Left (reply ++ ": " ++ show err))
                   tidy
                   pure (either (\e => Left ("the value: " ++ e)) (\tm => Right (r, Just tm)) (readTerm text))
+
+||| A service's description: its capabilities.
+export
+describeService : (url : String) -> IO (Either String Description)
+describeService url = do
+  Right token <- readToken
+    | Left err => pure (Left err)
+  Right dir <- freshDir
+    | Left err => pure (Left err)
+  let auth = dir ++ dirSep ++ "auth"
+      headers = dir ++ dirSep ++ "headers"
+      reply = dir ++ dirSep ++ "reply"
+      base = if isSuffixOf "/" url then substr 0 (length url `minus` 1) url else url
+      tidy : IO ()
+      tidy = do
+        ignore (removeFile auth); ignore (removeFile headers); ignore (removeFile reply)
+        ignore (removeDir dir)
+  -- the header with the token: a file that only the owner reads
+  Right () <- writeFile auth ""
+    | Left err => do tidy; pure (Left (auth ++ ": " ++ show err))
+  ignore (chmodRaw auth 384)
+  Right () <- writeFile auth ("Authorization: Bearer " ++ token ++ "\n")
+    | Left err => do tidy; pure (Left (auth ++ ": " ++ show err))
+  status <- runProgram "curl" ["--proto", "=https", "--silent", "--show-error", "-H", "@" ++ auth, "-D", headers, "-o", reply, base ++ "/capabilities"]
+  answer <- the (IO (Either String Description)) $
+    if status == 127 then pure (Left "the program curl is needed for a service and was not found") else
+      if status /= 0 then pure (Left ("the service at " ++ base ++ " was not reached (curl ended with " ++ show status ++ ")")) else do
+        h <- either (const "") id <$> readFile headers
+        body <- either (const "") id <$> readFile reply
+        pure (if fst (statusOf h) == 200 then readDescription body else Left (refusal (fst (statusOf h)) body))
+  tidy
+  pure answer

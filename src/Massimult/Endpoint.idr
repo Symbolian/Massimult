@@ -148,3 +148,22 @@ noLibrary : (path : String) -> String
 noLibrary path =
   "the library path " ++ path ++ " holds no LambdaM/StdLib: the endpoint was not told the client's library, "
   ++ "asks for modules whole, and the job is sent a second time (-l DIR, or $MASSIMULT_PATH, names the directory that holds LambdaM)"
+
+-- === What an endpoint says of itself
+
+||| A local endpoint's description: `PROGRAM describe --result DIR` writes it into the
+||| directory. An endpoint from before the call writes none.
+export
+describeProgram : (program : String) -> IO (Either String Description)
+describeProgram program = do
+  Right dir <- freshDir
+    | Left err => pure (Left err)
+  status <- runProgram program ["describe", "--result", dir]
+  answer <- the (IO (Either String Description)) $
+    if status == 127 then pure (Left ("the endpoint " ++ program ++ " could not be started")) else do
+      Right text <- readFile (descriptionFile dir)
+        | Left _ => pure (Left ("the endpoint " ++ program ++ " does not describe itself: it is from before the call `describe`"))
+      pure (readDescription text)
+  ignore (removeFile (descriptionFile dir))
+  ignore (removeDir dir)
+  pure answer

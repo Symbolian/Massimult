@@ -37,6 +37,7 @@ import LambdaMachine.Types
 import Lib.Control.EitherReaderSt
 import Lib.Control.EitherSt
 import Lib.Control.St
+import Lib.BuildId
 import Lib.Directory
 import Lib.Id
 import Lib.Names
@@ -148,8 +149,9 @@ evalJob state es =
         (Just prog, Just ns) => do
           digest <- stdlibDigest (rootsOf (condRootPath state))
           program <- endpointProgram (endpoint state)
+          id <- buildId
           let modul = MkLBModule ns [] (Just (0, withQualifiers ns (MkId "main"))) prog [] []
-              options = MkJobOptions protocolVersion versionString digest (threads state) (profile state)
+              options = MkJobOptions protocolVersion (versionString ++ (if id == "" then "" else " (" ++ id ++ ")")) digest (threads state) (profile state)
                           (hints es1 ++ moreHints state) (map show (keepModules state)) (limits state)
           answer <- if isService program then runCloudJob program (jobInput state) options modul
                     else runJob program options modul

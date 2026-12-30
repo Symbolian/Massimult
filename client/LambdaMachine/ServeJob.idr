@@ -33,7 +33,7 @@ export
 runJobChild : (job, result : String) -> IO ()
 runJobChild job result = do
   Right (options, modul) <- getJob job
-    | Left err => refuse result "job" err
+    | Left (name, text) => refuse result name text
   clockStart <- clockTime Duration
   let es = lbFrontState modul.name modul.functions
   outcome <- the (IO (Either CompilerError FrontState)) $ case toLambdaBase es of
@@ -57,15 +57,23 @@ runJobChild job result = do
 export
 serveJob : (self : String) -> (job, result : String) -> IO ()
 serveJob self job result = do
+  -- the level first: a job of another level is refused by its number, whatever else it holds
   Right (options, modul) <- getJob job
-    | Left err => refuse result "job" err
-  if options.protocol /= protocolVersion
-    then refuse result "protocol" ("this endpoint speaks protocol " ++ show protocolVersion)
-    else if options.profile /= ""
-      then refuse result "profile" ("this endpoint has its default profile only, not " ++ options.profile)
-      else do
-        status <- runProgram self ["--job-child", "--job", job, "--result", result]
-        when (status /= 0) $
-          ignore (putResult result
-            ({ error := Just (MkJobError "OtherError" (Just ("the evaluation ended with status " ++ show status)) Nothing) }
-             (resultOf Failed)) Nothing)
+    | Left (name, text) => refuse result name text
+  if options.profile /= ""
+    then refuse result "profile" ("this endpoint has its default profile only, not " ++ options.profile)
+    else do
+      status <- runProgram self ["--job-child", "--job", job, "--result", result]
+      when (status /= 0) $
+        ignore (putResult result
+          ({ error := Just (MkJobError "OtherError" (Just ("the evaluation ended with status " ++ show status)) Nothing) }
+           (resultOf Failed)) Nothing)
+
+||| The reference endpoint of itself (`LambdaMachine describe --result DIR`): the levels
+||| it takes; one profile, its default; nothing behind it, engine Lambda is in this program.
+export
+describeSelf : (name, build : String) -> (result : String) -> IO ()
+describeSelf name build result = do
+  Right () <- describe result name build [] []
+    | Left err => do putStrLn err; exitWith (ExitFailure 1)
+  pure ()

@@ -18,11 +18,13 @@ import LambdaMachine.Repl
 import LambdaMachine.ReplParser
 import LambdaMachine.ServeJob
 
+import Lib.BuildId
 import Lib.Directory
 import Lib.Id
 import Lib.Pretty
 import Lib.Timing
 
+import Massimult.Cloud
 import Massimult.Endpoint
 import Massimult.Job
 import Massimult.Pipeline
@@ -68,6 +70,7 @@ data CLOpt
   | Hint String
   | Limit String
   | StdlibDigest
+  | Describe
   | Report
   | Version
   | Help
@@ -106,6 +109,8 @@ options =   [  MkOpt ["--version", "-v"] [] [Version]
                   (Just "what a run at the endpoint may take at most: core-seconds, wall-seconds, memory-kib, cells, output-bytes or value-bytes")
             ,  MkOpt ["--stdlibDigest"] [] [StdlibDigest]
                   (Just "print the digest of the standard library under the library path and exit")
+            ,  MkOpt ["--describe"] [] [Describe]
+                  (Just "print what the endpoint says of itself, and whether client, endpoint and what it rests on fit; status 1 when not")
             ,  MkOpt ["--report"] [] [Report]
                   (Just "with -t: the report of the run on standard error, after the value")
             ,  MkOpt ["--debug"] ["n"] (\f => [DebugLevel (cast f)])
@@ -204,10 +209,12 @@ getCmdOpts = do
 
 -- Run any options (such as --version or --help) which imply printing a
 -- message then exiting. Returns wheter the program should continue
+covering
 quitOpts : List CLOpt -> IO Bool
 quitOpts [] = pure True
 quitOpts (Version :: _)
-    = do putStrLn versionMsg
+    = do id <- buildId
+         putStrLn (versionMsg ++ (if id == "" then "" else " (" ++ id ++ ")") ++ ", jobs of level " ++ show protocolVersion)
          pure False
 quitOpts (Help :: _)
     = do putStrLn usage
@@ -231,10 +238,11 @@ record ParsedOpts where
   hints : List String
   limits : List String
   stdlibDigestOnly : Bool
+  describeOnly : Bool
   report : Bool
 
 defaultParsedOpts : ParsedOpts
-defaultParsedOpts = MkParsedOpts Nothing Nothing Nothing defaultDebugLevel False False Nothing [] Nothing 0 "" [] [] False False
+defaultParsedOpts = MkParsedOpts Nothing Nothing Nothing defaultDebugLevel False False Nothing [] Nothing 0 "" [] [] False False False
 
 collectOpts : List CLOpt -> ParsedOpts
 collectOpts = foldl step defaultParsedOpts
@@ -255,6 +263,7 @@ collectOpts = foldl step defaultParsedOpts
       Hint h             => { hints $= (++ [h]) } acc
       Limit l            => { limits $= (++ [l]) } acc
       StdlibDigest       => { stdlibDigestOnly := True } acc
+      Describe           => { describeOnly := True } acc
       Report             => { report := True } acc
       Version            => acc
       Help               => acc
@@ -333,6 +342,18 @@ processMain opts =
       digest <- stdlibDigest (rootsOf root)
       putStrLn digest
       exitWith ExitSuccess
+    when (describeOnly parsed) $ do
+      program <- endpointProgram (endpoint parsed)
+      id <- buildId
+      answer <- if isService program then describeService program else describeProgram program
+      case answer of
+        Left err => do
+          ignore (fPutStrLn stderr err)
+          exitWith (ExitFailure 1)
+        Right d => do
+          let (chain, fits) = chainOf ("LambdaMachine " ++ versionString) id program d
+          traverse_ putStrLn chain
+          exitWith (if fits then ExitSuccess else ExitFailure 1)
     let state : ReplState = { condRootPath := root
                             , debugLevel := debugLevel parsed
                             , frontOptions := { letTuples := letTuples parsed } lambdaFrontOptions
@@ -405,6 +426,9 @@ main = do args <- getArgs
             [self, "run", "--job", job, "--result", result] => do serveJob (selfProgram self) job result; exitWith ExitSuccess
             [self, "--serve-job", "--job", job, "--result", result] => do serveJob (selfProgram self) job result; exitWith ExitSuccess
             [_, "--job-child", "--job", job, "--result", result] => do runJobChild job result; exitWith ExitSuccess
+            [_, "describe", "--result", result] => do id <- buildId
+                                                      describeSelf ("LambdaMachine " ++ versionString) id result
+                                                      exitWith ExitSuccess
             _ => pure ()
           Right opts <- getCmdOpts
              | Left err =>

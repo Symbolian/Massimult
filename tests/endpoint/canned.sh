@@ -3,6 +3,14 @@
 #   canned.sh run --job DIR --result DIR
 # CANNED says which: needs (the program once more with Data.Bool whole, then the
 # reference endpoint runs it), killed, or error (an error by name with the program's text).
+# `canned.sh describe --result DIR`: before is an endpoint from before that call, later one
+# that takes later levels only.
+if [ "$1" = describe ]; then
+  case "$CANNED" in
+    later) printf '{"name": "an endpoint of later", "build": "", "protocols": [2, 3], "profiles": [], "parts": []}\n' > "$3/endpoint.json"; exit 0;;
+    *) echo "canned.sh: an endpoint that knows one call" >&2; exit 2;;
+  esac
+fi
 job=$3; result=$5
 case "$CANNED" in
   needs)

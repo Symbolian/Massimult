@@ -5,7 +5,7 @@ license     = "Apache-2.0"
 
 sourcedir   = "client"
 
-prebuild    = "make -C native/libs/readline OUTDIR=$(pwd)/build/exec/LambdaMachine_app && make -C native/libs/ipc OUTDIR=$(pwd)/build/exec/LambdaMachine_app"
+prebuild    = "make -C native/libs/readline OUTDIR=$(pwd)/build/exec/LambdaMachine_app && make -C native/libs/ipc OUTDIR=$(pwd)/build/exec/LambdaMachine_app && sh tools/build-id.sh $(pwd)/build/exec/LambdaMachine_app"
 
 opts        = "--whole-program"
 

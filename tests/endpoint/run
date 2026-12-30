@@ -12,14 +12,21 @@ $1 run --job job --result build/result
 notimes < build/result/result.json
 cat build/result/value.lbs
 
-# What an endpoint refuses: a key it does not know, another protocol, a profile it has not.
+# What an endpoint refuses: a key it does not know, a job of a later level and of an earlier
+# one, a profile it has not.
 mkdir -p build/job2
-for change in 's/"threads": 0,/"threads": 0, "engine": "fast",/' 's/"protocol": 1/"protocol": 2/' 's/"profile": ""/"profile": "fast"/'; do
+for change in 's/"threads": 0,/"threads": 0, "engine": "fast",/' 's/"protocol": 1/"protocol": 2/' 's/"protocol": 1/"protocol": 0/' 's/"profile": ""/"profile": "fast"/'; do
   sed "$change" job/options.json > build/job2/options.json; cp job/program.lbs build/job2/
   rm -f build/result/*
   $1 run --job build/job2 --result build/result
   cat build/result/result.json
 done
+# The level is the first thing an endpoint reads: a job of a later level may hold a key and
+# a program that this endpoint cannot read, and is refused by its level all the same.
+sed 's/"protocol": 1/"protocol": 2, "later": true/' job/options.json > build/job2/options.json; echo '(later)' > build/job2/program.lbs
+rm -f build/result/*
+$1 run --job build/job2 --result build/result
+cat build/result/result.json
 
 # The client: the value with its types, in a batch and in the REPL with the run's report.
 $1 -l ../../ -t -n Matrima --endpoint $1 Sum.lm
@@ -82,3 +89,18 @@ mkdir -p build/service2/jobs
 PATH=$(pwd)/service:$PATH CANNED_SERVICE=$(pwd)/build/service2 REFERENCE=$1 TMPDIR=$(pwd)/build/tmp \
   MATRIMA_TOKEN=build/token $1 -l ../../ -t --report -n Matrima --endpoint https://service.invalid/v1 Sum.lm 2>&1 < /dev/null | notime
 $1 -l ../../ -t --report Sum.lm 2>&1 | notime
+
+# What an endpoint says of itself (`PROGRAM describe --result DIR`), and the chain as the
+# client shows it with --describe, status 1 when something does not fit: the reference
+# endpoint; an endpoint from before the call; one of later levels; a service that rests on
+# a part it cannot work with. The build's id is another one with every commit.
+nobuild() { sed 's/"build": "[^"]*"/"build": "B"/; s/ ([^)]*)/ (B)/g'; }
+mkdir -p build/describe
+$1 describe --result build/describe; nobuild < build/describe/endpoint.json
+$1 --version | nobuild
+$1 --describe --endpoint $1 > build/chain; echo "exit $?"; nobuild < build/chain
+CANNED=before $1 --describe --endpoint ./canned.sh 2>&1; echo "exit $?"
+CANNED=later $1 --describe --endpoint ./canned.sh > build/chain; echo "exit $?"; nobuild < build/chain
+PATH=$(pwd)/service:$PATH CANNED_SERVICE=$(pwd)/build/service2 TMPDIR=$(pwd)/build/tmp \
+  MATRIMA_TOKEN=build/token $1 --describe --endpoint https://service.invalid/v1 > build/chain; echo "exit $?"; nobuild < build/chain
+echo "left in TMPDIR: $(ls build/tmp | wc -l)"
