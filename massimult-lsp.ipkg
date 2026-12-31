@@ -5,6 +5,10 @@ license     = "Apache-2.0"
 
 sourcedir   = "lsp"
 
+-- As in lambdamachine.ipkg: not the library's build/ttc.
+builddir    = "build/lsp"
+outputdir   = "build/exec"
+
 main        = LSP.App
 
 executable  = massimult-lsp

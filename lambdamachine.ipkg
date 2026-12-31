@@ -5,6 +5,11 @@ license     = "Apache-2.0"
 
 sourcedir   = "client"
 
+-- The compiled modules have a place of their own: build/ttc is the library's, and the client
+-- takes the library as pack installed it, never what an earlier build left there.
+builddir    = "build/client"
+outputdir   = "build/exec"
+
 prebuild    = "make -C native/libs/readline OUTDIR=$(pwd)/build/exec/LambdaMachine_app && make -C native/libs/ipc OUTDIR=$(pwd)/build/exec/LambdaMachine_app && sh tools/build-id.sh $(pwd)/build/exec/LambdaMachine_app"
 
 opts        = "--whole-program"
