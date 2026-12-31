@@ -185,9 +185,24 @@ runCloudJob url input options modul = do
                   n <- showFile part
                   pure (from + n)
                 -- the next line of the client's input to the job, at the end of the input its
-                -- end. False: no more is sent, the input is closed here or at the service
+                -- end. False: no more is sent, the input is closed here or at the service.
+                -- While no line is there the job is looked at: a service ends an input
+                -- that nothing comes for (8.4), and a job can end as it waits
                 sendLine : IO Bool
                 sendLine = do
+                  True <- inputReady 5000
+                    | False => do
+                        Right (200, _) <- curl ["-o", reply, one]
+                          | _ => pure True   -- the wait that follows says what is wrong
+                        state <- either (const Nothing) parse <$> readFile reply
+                        let ended = ignore (fPutStrLn stderr "the service has ended the job's input: no line came within its time")
+                        -- done and well: the program read an end that this client did not send
+                        if (state >>= member "state" >>= textOf) == Just "done"
+                          then do when ((state >>= member "result" >>= member "status" >>= textOf) == Just "ok") ended
+                                  pure False
+                          else case state >>= member "wants-input" of
+                                 Just (JBoolean False) => do ended; pure False
+                                 _ => sendLine
                   text <- fromMaybe "" <$> readLine stdin
                   Right () <- writeFile line text
                     | Left _ => pure False

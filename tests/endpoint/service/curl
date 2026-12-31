@@ -59,6 +59,11 @@ case "$url" in
     if [ -e "$J/open" ]; then printf '{"state": "running", "output-bytes": 0, "wants-input": true}\n' > "$J/reply"
     else { printf '{"state": "done", "result": '; cat "$J/result/result.json"; printf '}\n'; } > "$J/reply"; fi
     answer 200 "$J/reply";;
+  */jobs/*)
+    # a look at the job with no wait: where it waits for a line, this service's time for one is over
+    if [ -e "$J/open" ]; then echo "job $(number): no line in its time, the end of its input" >> "$S/log"; rm -f "$J/open"; run; fi
+    { printf '{"state": "done", "result": '; cat "$J/result/result.json"; printf '}\n'; } > "$J/reply"
+    answer 200 "$J/reply";;
   */capabilities)
     printf '{"protocols": [1, 2], "profiles": ["", "fast"], "largest": {}, "name": "a service", "build": "s1", "parts": [{"name": "its runner", "build": "r1", "ok": true, "note": "jobs of levels 1 to 2"}, {"name": "its machine", "build": "m0", "ok": false, "note": "wire 0000002a where the runner has 0000002b"}]}\n' > "$S/reply"
     answer 200 "$S/reply";;

@@ -326,8 +326,10 @@ time a program waits counts toward the job's wall limit like any other.
 `LambdaMachine` keeps the input open when its standard input is a terminal,
 and with `--dialogue`. It waits with `seen`, writes the new output, and each
 time `wants-input` is true it reads one line of its standard input and sends
-it, at the end of its input the end. A job that is posted once more starts
-its dialogue anew: nothing went to the first.
+it, at the end of its input the end. While no line is there it looks at the
+job from time to time, and reads no line once the job is done or wants no
+input any more; where the service has ended the input, it says so. A job
+that is posted once more starts its dialogue anew: nothing went to the first.
 
 = 9. The level
 

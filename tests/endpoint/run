@@ -86,6 +86,13 @@ printf 'one\ntwo\n' | PATH=$(pwd)/service:$PATH CANNED_SERVICE=$(pwd)/build/serv
 cat build/service3/log
 echo "left in TMPDIR: $(ls build/tmp | wc -l)"
 
+# No line comes: while it waits for one the client looks at the job, and says so when the
+# service has ended the input meanwhile (the stand-in does so at the first look).
+mkdir -p build/service4/jobs
+(echo one; exec sleep 6) | PATH=$(pwd)/service:$PATH CANNED_SERVICE=$(pwd)/build/service4 REFERENCE=$1 TMPDIR=$(pwd)/build/tmp \
+  MATRIMA_TOKEN=build/token $1 -l ../../ -t -n Matrima --dialogue --endpoint https://service.invalid/v1 Input.lm 2>&1
+cat build/service4/log
+
 # A library path without LambdaM/StdLib: a program under LambdaM/ still loads, but the
 # endpoint is told no library. When it asks for a module, the client says why.
 (cd ../../LambdaM && REFERENCE=$1 CANNED=needs $1 -l . -t -n Matrima --endpoint ../tests/endpoint/canned.sh Suite/Fib10.lm 2>&1)

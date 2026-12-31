@@ -6,6 +6,7 @@
 #include <errno.h>
 #include <sys/stat.h>
 #include <fcntl.h>
+#include <poll.h>
 
 static char* read_all(int fd) {
   size_t cap = 4096, len = 0;
@@ -140,4 +141,16 @@ long lm_show_file(const char *path) {
   }
   close(in);
   return ok ? total : -1;
+}
+
+/* Whether the standard input has something to read within `ms` milliseconds: bytes, or
+   its end. From the first call on the C stream of the standard input holds nothing back,
+   so that the answer is true of the next read through it. */
+int lm_input_ready(int ms) {
+  static int plain = 0;
+  if (!plain) { setvbuf(stdin, NULL, _IONBF, 0); plain = 1; }
+  struct pollfd p = { 0, POLLIN, 0 };
+  int r = poll(&p, 1, ms);
+  if (r < 0) return errno == EINTR ? 0 : 1;
+  return r > 0;
 }

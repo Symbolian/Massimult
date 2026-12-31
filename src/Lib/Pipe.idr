@@ -66,3 +66,13 @@ prim__showFile : String -> PrimIO Int
 export
 showFile : HasIO io => (path : String) -> io Integer
 showFile path = (\n => if n < 0 then 0 else cast n) <$> primIO (prim__showFile path)
+
+%foreign "C:lm_input_ready,liblmipc"
+prim__inputReady : Int -> PrimIO Int
+
+||| Whether the standard input has something to read within `ms` milliseconds: bytes, or
+||| its end. To be asked before the first read, and then before each: the C stream holds
+||| nothing back from the first call on.
+export
+inputReady : HasIO io => (ms : Int) -> io Bool
+inputReady ms = (/= 0) <$> primIO (prim__inputReady ms)

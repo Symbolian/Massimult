@@ -497,7 +497,8 @@ it has less than at an endpoint of one's own machine:
   program when it waits for one, and the end of the input (Ctrl-D) when it
   comes, as at an endpoint of one's own machine. The service bounds a wait
   for a line (a minute, unless it says otherwise): after it the program reads
-  the end of its input. Waiting counts toward the job's wall limit, and the
+  the end of its input, and the client says so within a few seconds, without
+  a line typed. Waiting counts toward the job's wall limit, and the
   other accounts' jobs wait meanwhile. Input that is no terminal's goes whole
   with the job of `-t File.lm`, read to its end before the job leaves;
   `--dialogue` sends it line by line as well. A job that is sent once more
