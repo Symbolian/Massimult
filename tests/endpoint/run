@@ -15,7 +15,7 @@ cat build/result/value.lbs
 # What an endpoint refuses: a key it does not know, a job of a later level and of an earlier
 # one, a profile it has not.
 mkdir -p build/job2
-for change in 's/"threads": 0,/"threads": 0, "engine": "fast",/' 's/"protocol": 1/"protocol": 2/' 's/"protocol": 1/"protocol": 0/' 's/"profile": ""/"profile": "fast"/'; do
+for change in 's/"threads": 0,/"threads": 0, "engine": "fast",/' 's/"protocol": 1/"protocol": 3/' 's/"protocol": 1/"protocol": 0/' 's/"profile": ""/"profile": "fast"/'; do
   sed "$change" job/options.json > build/job2/options.json; cp job/program.lbs build/job2/
   rm -f build/result/*
   $1 run --job build/job2 --result build/result
@@ -23,7 +23,7 @@ for change in 's/"threads": 0,/"threads": 0, "engine": "fast",/' 's/"protocol": 
 done
 # The level is the first thing an endpoint reads: a job of a later level may hold a key and
 # a program that this endpoint cannot read, and is refused by its level all the same.
-sed 's/"protocol": 1/"protocol": 2, "later": true/' job/options.json > build/job2/options.json; echo '(later)' > build/job2/program.lbs
+sed 's/"protocol": 1/"protocol": 3, "later": true/' job/options.json > build/job2/options.json; echo '(later)' > build/job2/program.lbs
 rm -f build/result/*
 $1 run --job build/job2 --result build/result
 cat build/result/result.json
@@ -75,6 +75,16 @@ printf 'one\ntwo\n' | PATH=$(pwd)/service:$PATH CANNED_SERVICE=$(pwd)/build/serv
 cat build/service/log
 echo "left in TMPDIR: $(ls build/tmp | wc -l)"
 printf 'one\ntwo\n' | REFERENCE=$1 CANNED=needs $1 -l ../../ -t -n Matrima --endpoint ./canned.sh Input.lm
+
+# A dialogue (the protocol's section 8.4): the job's input stays open, and a line goes when
+# the service says that the program waits for one, at the end of the client's input its end.
+# So it is at a terminal; --dialogue asks for it here, where there is none. A job that is
+# sent again starts its dialogue anew: no line went to the first.
+mkdir -p build/service3/jobs
+printf 'one\ntwo\n' | PATH=$(pwd)/service:$PATH CANNED_SERVICE=$(pwd)/build/service3 REFERENCE=$1 TMPDIR=$(pwd)/build/tmp \
+  MATRIMA_TOKEN=build/token $1 -l ../../ -t -n Matrima --dialogue --endpoint https://service.invalid/v1 Input.lm
+cat build/service3/log
+echo "left in TMPDIR: $(ls build/tmp | wc -l)"
 
 # A library path without LambdaM/StdLib: a program under LambdaM/ still loads, but the
 # endpoint is told no library. When it asks for a module, the client says why.

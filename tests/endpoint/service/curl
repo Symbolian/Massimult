@@ -2,15 +2,18 @@
 # curl, for this test: a service of a few lines, with the routes of the endpoint protocol's
 # section 8. Its state is the directory $CANNED_SERVICE. A job without a module whole gets
 # `needs-modules`; the next one is run by the reference endpoint with the input it carried.
-S=$CANNED_SERVICE; headers=/dev/null; out=; url=; options=; program=; input=
+# A job whose input stays open (section 8.4) waits for input until its end is sent, and is
+# run then with the lines it got.
+S=$CANNED_SERVICE; headers=/dev/null; out=; url=; options=; program=; input=; open=; data=
 while [ $# -gt 0 ]; do
   case "$1" in
     --proto|-H) shift;;
     -D) headers=$2; shift;;
     -o) out=$2; shift;;
     -F) file=${2#*=@\"}; file=${file%\"}
-        case "$2" in options=*) options=$file;; program=*) program=$file;; stdin=*) input=$file;; esac
+        case "$2" in options=*) options=$file;; program=*) program=$file;; stdin=*) input=$file;; input=open) open=1;; esac
         shift;;
+    --data-binary) data=${2#@}; shift;;
     -*) ;;
     *) url=$1;;
   esac
@@ -22,18 +25,21 @@ answer() {
   if [ -n "$out" ]; then cat "$2" > "$out"; else cat "$2"; fi
 }
 rest=${url#*/jobs/}; J=$S/jobs/${rest%%[/?]*}
+run() { "$REFERENCE" run --job "$J/job" --result "$J/result" < "$J/stdin" > "$J/output" 2>&1; }
+number() { echo "${J##*/}" | sed 's/^0*//'; }
 case "$url" in
   */jobs)
     n=$(($(ls "$S/jobs" | wc -l) + 1)); id=$(printf '%032d' "$n"); J=$S/jobs/$id
     mkdir -p "$J/job" "$J/result"
     cp "$options" "$J/job/options.json"; cp "$program" "$J/job/program.lbs"
     if [ -n "$input" ]; then cp "$input" "$J/stdin"; else : > "$J/stdin"; fi
-    echo "job $n: $(($(wc -c < "$J/stdin"))) bytes of input" >> "$S/log"
+    if [ -n "$open" ]; then echo "job $n: its input stays open" >> "$S/log"
+    else echo "job $n: $(($(wc -c < "$J/stdin"))) bytes of input" >> "$S/log"; fi
     if grep -q '"roots": \[\]' "$J/job/options.json"; then
       printf '{\n  "status": "needs-modules",\n  "needs": ["Data.Bool"],\n  "limits": {}\n}\n' > "$J/result/result.json"
       : > "$J/output"
     else
-      "$REFERENCE" run --job "$J/job" --result "$J/result" < "$J/stdin" > "$J/output" 2>&1
+      if [ -n "$open" ]; then : > "$J/open"; : > "$J/output"; else run; fi
     fi
     printf '{"id": "%s", "position": 0}\n' "$id" > "$J/reply"
     answer 202 "$J/reply";;
@@ -41,11 +47,20 @@ case "$url" in
     tail -c +$((${url##*from=} + 1)) "$J/output" > "$J/part"
     answer 200 "$J/part";;
   */jobs/*/value) answer 200 "$J/result/value.lbs";;
+  */jobs/*/input\?end=1)
+    echo "job $(number): the end of its input" >> "$S/log"
+    rm -f "$J/open"; run
+    answer 204 /dev/null;;
+  */jobs/*/input)
+    echo "job $(number): $(($(wc -c < "$data"))) bytes more" >> "$S/log"
+    cat "$data" >> "$J/stdin"
+    answer 204 /dev/null;;
   */jobs/*\?wait=*)
-    { printf '{"state": "done", "result": '; cat "$J/result/result.json"; printf '}\n'; } > "$J/reply"
+    if [ -e "$J/open" ]; then printf '{"state": "running", "output-bytes": 0, "wants-input": true}\n' > "$J/reply"
+    else { printf '{"state": "done", "result": '; cat "$J/result/result.json"; printf '}\n'; } > "$J/reply"; fi
     answer 200 "$J/reply";;
   */capabilities)
-    printf '{"protocols": [1], "profiles": ["", "fast"], "largest": {}, "name": "a service", "build": "s1", "parts": [{"name": "its runner", "build": "r1", "ok": true, "note": "jobs of level 1"}, {"name": "its machine", "build": "m0", "ok": false, "note": "wire 0000002a where the runner has 0000002b"}]}\n' > "$S/reply"
+    printf '{"protocols": [1, 2], "profiles": ["", "fast"], "largest": {}, "name": "a service", "build": "s1", "parts": [{"name": "its runner", "build": "r1", "ok": true, "note": "jobs of levels 1 to 2"}, {"name": "its machine", "build": "m0", "ok": false, "note": "wire 0000002a where the runner has 0000002b"}]}\n' > "$S/reply"
     answer 200 "$S/reply";;
   *) exit 3;;
 esac

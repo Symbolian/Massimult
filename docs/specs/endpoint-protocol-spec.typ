@@ -88,8 +88,8 @@
 #let doc-subtitle = [the job a client hands to an endpoint, its result, the routes of a service]
 #let doc-facts = (
   ([Version], [1.0]),
-  ([Date], [2026-12-30]),
-  ([Status], [Normative; level 1]),
+  ([Date], [2026-12-31]),
+  ([Status], [Normative; level 2]),
 )
 #if web {
   title(doc-title)
@@ -140,7 +140,7 @@ goes the way to a service, and `tests/endpoint` shows a job and its results.
 The client `LambdaMachine` is an endpoint too, the reference one (section 7).
 
 A job has a level, the key `protocol` of its options (section 3). Section 9
-says what the level covers and when it rises; this document describes level 1.
+says what the level covers and when it rises; this document describes level 2.
 
 = 2. The call
 
@@ -263,7 +263,7 @@ knows the rewrites and the times. An error of the program ends its run
 without a name, since engine `Lambda` ends with a message. It is there to
 check a client and to show the form; `tests/endpoint` runs a job by hand, the
 refusals, and the answers of an endpoint that asks for modules, ends a run and
-names an error. Of itself it says that it takes level 1, has no profile but its
+names an error. Of itself it says that it takes levels 1 to 2, has no profile but its
 default and rests on nothing (section 10).
 
 = 8. A service
@@ -288,9 +288,10 @@ All under the service's address.
   fill: (_, y) => if y == 0 { luma(240) },
   [route], [answer],
   [`GET /capabilities`], [what the service says of itself, with the keys of section 10 (`name`, `build`, `protocols`, `profiles`, `parts`), and `largest` (the largest limits and workers), `defaults`, `max-program-bytes`, `max-stdin-bytes`],
-  [`POST /jobs`], [a multipart form with the parts `options` and `program` (sections 3 and 4) and, if the job has input, `stdin`. 202 with `{"id": ..., "position": ...}`; 400 not a job; 401 no account for the token; 402 the quota is used up; 411 no length; 413 too large; 429 the account has a job that is not done],
-  [`GET /jobs/ID?wait=S`], [`state` (`queued`, `running`, `done`), `position` (the jobs before this one), `core-seconds`, and `result` (section 5) when the job is done. With `wait` the answer comes when the job is done, or after S seconds (60 at most)],
+  [`POST /jobs`], [a multipart form with the parts `options` and `program` (sections 3 and 4) and, if the job has input, `stdin`, or in its place the part `input` with the text `open` for input that comes later (8.4). 202 with `{"id": ..., "position": ...}`; 400 not a job; 401 no account for the token; 402 the quota is used up; 411 no length; 413 too large; 429 the account has a job that is not done],
+  [`GET /jobs/ID?wait=S`], [`state` (`queued`, `running`, `done`), `position` (the jobs before this one), `core-seconds`, `output-bytes` (the length of the output so far), `wants-input` (8.4; with `seen=N` beside `wait` the answer comes also when the program waits for input, and when the output is longer than N bytes), and `result` (section 5) when the job is done. With `wait` the answer comes when the job is done, or after S seconds (60 at most)],
   [`GET /jobs/ID/output?from=N`], [the bytes the program wrote to its standard output, from byte N],
+  [`POST /jobs/ID/input`], [for a job whose input is open: the body's bytes are the next of its input, 204; with `?end=1` the input ends. 409 the job does not run, its input is not open, or the program has not read what was sent before; 411 no length; 413 too much at once, or more input in all than the `stdin` of a job may hold],
   [`GET /jobs/ID/value`], [the value's term (section 6), of a job with the status `ok`],
   [`DELETE /jobs/ID`], [ends the job; the time used is charged],
   [`GET /account`], [`name`, `quota-core-seconds`, `used-core-seconds`, `job-core-seconds` (the most one job may take)],
@@ -304,9 +305,29 @@ address.
 `LambdaMachine` posts the job, asks for its state with `wait=30` until it is
 done, after each answer fetches the output since the last byte and writes it
 to its standard output, and at the end reads the result and, if there is one,
-the value. It reads its standard input to its end before it posts the job: a
-job whose result is `needs-modules` is posted once more, a new job, and
-carries the same `stdin` again.
+the value. It counts the bytes of the output as it gets them: an answer need
+not name its length. Unless the input stays open (8.4), it reads its standard
+input to its end before it posts the job: a job whose result is
+`needs-modules` is posted once more, a new job, and carries the same `stdin`
+again.
+
+== 8.4 A dialogue
+
+A job posted with the part `input` reads an input that stays open. The
+service gives the program what the client sends with `POST /jobs/ID/input`,
+in order, and the end of the input when the client sends `?end=1`. It knows
+when the program waits for input and has had all that was sent: then
+`wants-input` is true, and a wait with `seen` is answered at once.
+
+A service bounds such a wait. After a time of its own (a minute, unless its
+operator set another) it ends the input, and the program reads the end. The
+time a program waits counts toward the job's wall limit like any other.
+
+`LambdaMachine` keeps the input open when its standard input is a terminal,
+and with `--dialogue`. It waits with `seen`, writes the new output, and each
+time `wants-input` is true it reads one line of its standard input and sends
+it, at the end of its input the end. A job that is posted once more starts
+its dialogue anew: nothing went to the first.
 
 = 9. The level
 
@@ -332,7 +353,8 @@ that is newer than its endpoint is told so by the refusal.
 
 The levels so far:
 
-/ level 1: since 2026-12-26. The job and its result as this document describes them.
+/ level 1: since 2026-12-26. The job and its result, without the dialogue of section 8.4.
+/ level 2: since 2026-12-31. A job at a service may keep its input open (section 8.4): the part `input` of a posted job, `seen`, `output-bytes` and `wants-input` of a job's state, the route for a job's input.
 
 In this repository the level is `protocolVersion` of `src/Massimult/Job.idr`.
 The case `tests/job_level` holds a checksum of the files that define a job

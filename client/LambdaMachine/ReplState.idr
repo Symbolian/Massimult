@@ -43,6 +43,8 @@ record ReplState where
    jobInput : Maybe String
    ||| The report of the last evaluation that gave a value
    runReport : Maybe String
+   ||| The input of a job at a service goes line by line also when it is no terminal's
+   dialogue : Bool
 
 -- 1 count-reductions | 2 calculate-memory
 public export
@@ -70,3 +72,4 @@ emptyReplState = MkReplState
     True
     Nothing
     Nothing
+    False

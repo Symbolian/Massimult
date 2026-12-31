@@ -72,6 +72,7 @@ data CLOpt
   | StdlibDigest
   | Describe
   | Report
+  | Dialogue
   | Version
   | Help
 
@@ -111,6 +112,8 @@ options =   [  MkOpt ["--version", "-v"] [] [Version]
                   (Just "print the digest of the standard library under the library path and exit")
             ,  MkOpt ["--describe"] [] [Describe]
                   (Just "print what the endpoint says of itself, and whether client, endpoint and what it rests on fit; status 1 when not")
+            ,  MkOpt ["--dialogue"] [] [Dialogue]
+                  (Just "with -t at a service: the standard input goes line by line as the program asks, also when it is no terminal")
             ,  MkOpt ["--report"] [] [Report]
                   (Just "with -t: the report of the run on standard error, after the value")
             ,  MkOpt ["--debug"] ["n"] (\f => [DebugLevel (cast f)])
@@ -240,9 +243,10 @@ record ParsedOpts where
   stdlibDigestOnly : Bool
   describeOnly : Bool
   report : Bool
+  dialogue : Bool
 
 defaultParsedOpts : ParsedOpts
-defaultParsedOpts = MkParsedOpts Nothing Nothing Nothing defaultDebugLevel False False Nothing [] Nothing 0 "" [] [] False False False
+defaultParsedOpts = MkParsedOpts Nothing Nothing Nothing defaultDebugLevel False False Nothing [] Nothing 0 "" [] [] False False False False
 
 collectOpts : List CLOpt -> ParsedOpts
 collectOpts = foldl step defaultParsedOpts
@@ -265,6 +269,7 @@ collectOpts = foldl step defaultParsedOpts
       StdlibDigest       => { stdlibDigestOnly := True } acc
       Describe           => { describeOnly := True } acc
       Report             => { report := True } acc
+      Dialogue           => { dialogue := True } acc
       Version            => acc
       Help               => acc
 
@@ -364,6 +369,7 @@ processMain opts =
                             , endpoint := endpoint parsed
                             , threads := threads parsed
                             , profile := profile parsed
+                            , dialogue := dialogue parsed
                             , moreHints := hints parsed
                             , limits := limitsV
                             , renderResult := not (testModeV && isJust (inputFile parsed)) }

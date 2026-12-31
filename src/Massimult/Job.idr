@@ -24,7 +24,7 @@ import System.File
 ||| fails when the files of the job change and this number was not looked at.
 public export
 protocolVersion : Integer
-protocolVersion = 1
+protocolVersion = 2
 
 ||| The oldest level whose jobs this library still reads right.
 public export

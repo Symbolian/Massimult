@@ -7,7 +7,7 @@
 # that takes later levels only.
 if [ "$1" = describe ]; then
   case "$CANNED" in
-    later) printf '{"name": "an endpoint of later", "build": "", "protocols": [2, 3], "profiles": [], "parts": []}\n' > "$3/endpoint.json"; exit 0;;
+    later) printf '{"name": "an endpoint of later", "build": "", "protocols": [3, 4], "profiles": [], "parts": []}\n' > "$3/endpoint.json"; exit 0;;
     *) echo "canned.sh: an endpoint that knows one call" >&2; exit 2;;
   esac
 fi

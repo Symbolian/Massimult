@@ -57,3 +57,12 @@ prim__saveInput : String -> PrimIO Int
 export
 saveInput : HasIO io => (path : String) -> io Bool
 saveInput path = (== 0) <$> primIO (prim__saveInput path)
+
+%foreign "C:lm_show_file,liblmipc"
+prim__showFile : String -> PrimIO Int
+
+||| The bytes of a file to the standard output, as they are; how many they were, 0 when
+||| the file could not be read.
+export
+showFile : HasIO io => (path : String) -> io Integer
+showFile path = (\n => if n < 0 then 0 else cast n) <$> primIO (prim__showFile path)

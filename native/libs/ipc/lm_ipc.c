@@ -117,3 +117,27 @@ int lm_save_input(const char *path) {
   if (close(out) != 0) ok = 0;
   return ok ? 0 : -1;
 }
+
+/* A file's bytes to the standard output, as they are, after what the C stream of the
+   standard output still holds. How many they were, or -1 when the file could not be read
+   or the output not written. */
+long lm_show_file(const char *path) {
+  int in = open(path, O_RDONLY);
+  if (in < 0) return -1;
+  fflush(stdout);
+  char buf[4096];
+  ssize_t n;
+  long total = 0;
+  int ok = 1;
+  while (ok && (n = read(in, buf, sizeof(buf))) != 0) {
+    if (n < 0) { if (errno == EINTR) continue; ok = 0; break; }
+    for (ssize_t done = 0; done < n; ) {
+      ssize_t w = write(1, buf + done, (size_t) (n - done));
+      if (w < 0) { if (errno == EINTR) continue; ok = 0; break; }
+      done += w;
+    }
+    total += n;
+  }
+  close(in);
+  return ok ? total : -1;
+}

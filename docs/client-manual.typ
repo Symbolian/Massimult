@@ -302,6 +302,7 @@ LambdaBase term with the constructors' names.
   [`--letTuples`], [a `let` of several bindings becomes one tuple],
   [`--stdlibDigest`], [print the digest of the standard library under the library path and end],
   [`--describe`], [ask the endpoint what it is and print the chain: client, endpoint and what the endpoint rests on, each with `fits` or `DOES NOT FIT` (section 4.2); status 1 when something does not fit],
+  [`--dialogue`], [with `-t` at a service: the standard input goes to the job line by line, as the program asks for it, also when it is no terminal (section 5.2)],
   [`--report`], [with `-t`: the report of the run on standard error, after the value],
   [`--debug N`], [a sum: 1 counts the reductions of engine `Lambda`, 4 traces; 3 without the option],
   [`-v`, `--version`; `-h`, `--help`], [the version, the build (the commit and its date) and the level of the jobs it sends; the list of the options],
@@ -492,11 +493,17 @@ it has less than at an endpoint of one's own machine:
 - _No file, no socket, no sleep._ A program that holds one of these operations
   is refused before it runs (`prim_openFileIn: a job of this service has no
   files, no sockets and no sleep`). Standard output and the clock stay.
-- _Standard input comes with the job._ With `-t File.lm` the client sends its
-  standard input along, read to its end before the job leaves, unless it is a
-  terminal; a job has no other input, and a job that is sent once more (the
-  service needs modules whole, section 4) carries the same input again. In the
-  interactive mode a job gets none.
+- _Standard input._ At a terminal a job has a dialogue: each line goes to the
+  program when it waits for one, and the end of the input (Ctrl-D) when it
+  comes, as at an endpoint of one's own machine. The service bounds a wait
+  for a line (a minute, unless it says otherwise): after it the program reads
+  the end of its input. Waiting counts toward the job's wall limit, and the
+  other accounts' jobs wait meanwhile. Input that is no terminal's goes whole
+  with the job of `-t File.lm`, read to its end before the job leaves;
+  `--dialogue` sends it line by line as well. A job that is sent once more
+  (the service needs modules whole, section 4) carries the same input again,
+  or starts its dialogue anew. Commands piped into the interactive mode are
+  not a job's input: such a job gets none.
 - _Limits._ The service names the largest limits a job can ask for
   (`--limit`, `--threads`) and what a job gets where it asks for nothing (5.4). At
   its limit a run ends: the result has the status `killed` with the cause

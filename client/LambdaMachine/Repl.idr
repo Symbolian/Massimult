@@ -118,16 +118,16 @@ forEndpoint state es =
   if fromLambdaBase es then Right es
   else compileToLambdaBase ({ letTuples := (frontOptions state).letTuples } defaultFrontOptions) es
 
-||| A run of a file at a service: the standard input, unless it is a terminal, is kept in
-||| a file before the job leaves. The service cannot ask for it later, and a job that is
-||| sent again (`Needs`) carries it again.
+||| A run of a file at a service: the standard input is kept in a file before the job
+||| leaves, and a job that is sent again (`Needs`) carries it again. Not a terminal's, and
+||| not with `--dialogue`: that input goes line by line as the program asks (`evalJob`).
 export
 withJobInput : ReplState -> IO (Either String ReplState)
 withJobInput state =
   if not (onEndpoint state) || isNothing (condFront state) then pure (Right state) else do
     program <- endpointProgram (endpoint state)
     terminal <- isTerminal 0
-    if not (isService program) || terminal then pure (Right state) else do
+    if not (isService program) || terminal || dialogue state then pure (Right state) else do
       Right file <- keepInput
         | Left err => pure (Left err)
       pure (Right ({ jobInput := Just file } state))
@@ -153,7 +153,12 @@ evalJob state es =
           let modul = MkLBModule ns [] (Just (0, withQualifiers ns (MkId "main"))) prog [] []
               options = MkJobOptions protocolVersion (versionString ++ (if id == "" then "" else " (" ++ id ++ ")")) digest (threads state) (profile state)
                           (hints es1 ++ moreHints state) (map show (keepModules state)) (limits state)
-          answer <- if isService program then runCloudJob program (jobInput state) options modul
+          terminal <- isTerminal 0
+          let input : Maybe JobInput
+              input = case jobInput state of
+                        Just file => Just (Kept file)
+                        Nothing => if terminal || dialogue state then Just Open else Nothing
+          answer <- if isService program then runCloudJob program input options modul
                     else runJob program options modul
           case answer of
             Left msg => pure (Ran (Left (EngineError msg, Nothing)))

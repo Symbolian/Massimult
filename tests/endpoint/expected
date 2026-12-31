@@ -11,12 +11,12 @@
 }
 {
   "status": "refused",
-  "error": {"name": "protocol", "text": "this endpoint takes jobs of level 1, the job is of level 2: the endpoint is the older one"},
+  "error": {"name": "protocol", "text": "this endpoint takes jobs of levels 1 to 2, the job is of level 3: the endpoint is the older one"},
   "limits": {}
 }
 {
   "status": "refused",
-  "error": {"name": "protocol", "text": "this endpoint takes jobs of level 1, the job is of level 0: the client is the older one"},
+  "error": {"name": "protocol", "text": "this endpoint takes jobs of levels 1 to 2, the job is of level 0: the client is the older one"},
   "limits": {}
 }
 {
@@ -26,7 +26,7 @@
 }
 {
   "status": "refused",
-  "error": {"name": "protocol", "text": "this endpoint takes jobs of level 1, the job is of level 2: the endpoint is the older one"},
+  "error": {"name": "protocol", "text": "this endpoint takes jobs of levels 1 to 2, the job is of level 3: the endpoint is the older one"},
   "limits": {}
 }
 
@@ -97,6 +97,16 @@ read: one
 read: two
 
 2
+read: one
+read: two
+
+2
+job 1: its input stays open
+job 2: its input stays open
+job 2: 4 bytes more
+job 2: 4 bytes more
+job 2: the end of its input
+left in TMPDIR: 0
 the library path . holds no LambdaM/StdLib: the endpoint was not told the client's library, asks for modules whole, and the job is sent a second time (-l DIR, or $MASSIMULT_PATH, names the directory that holds LambdaM)
   "roots": ["Data.Bool"],
 
@@ -130,23 +140,23 @@ Max memory            : 0 KiB
 {
   "name": "LambdaMachine 0.4.0",
   "build": "B",
-  "protocols": [1],
+  "protocols": [1, 2],
   "profiles": [],
   "parts": []
 }
-LambdaMachine, the Massimult compiler from LambdaM to LambdaBase 0.4.0 (B), jobs of level 1
+LambdaMachine, the Massimult compiler from LambdaM to LambdaBase 0.4.0 (B), jobs of level 2
 exit 0
-client    LambdaMachine 0.4.0 (B), jobs of level 1
-endpoint  LambdaMachine 0.4.0 (B), takes jobs of level 1: fits
+client    LambdaMachine 0.4.0 (B), jobs of level 2
+endpoint  LambdaMachine 0.4.0 (B), takes jobs of levels 1 to 2: fits
 canned.sh: an endpoint that knows one call
 the endpoint ./canned.sh does not describe itself: it is from before the call `describe`
 exit 1
 exit 1
-client    LambdaMachine 0.4.0 (B), jobs of level 1
-endpoint  an endpoint of later, takes jobs of levels 2 to 3: DOES NOT FIT
+client    LambdaMachine 0.4.0 (B), jobs of level 2
+endpoint  an endpoint of later, takes jobs of levels 3 to 4: DOES NOT FIT
 exit 1
-client    LambdaMachine 0.4.0 (B), jobs of level 1
-endpoint  a service (B), takes jobs of level 1: fits
-part      its runner (B), jobs of level 1: fits
+client    LambdaMachine 0.4.0 (B), jobs of level 2
+endpoint  a service (B), takes jobs of levels 1 to 2: fits
+part      its runner (B), jobs of levels 1 to 2: fits
 part      its machine (B), wire 0000002a where the runner has 0000002b: DOES NOT FIT
 left in TMPDIR: 0
